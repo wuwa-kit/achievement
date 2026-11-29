@@ -11,7 +11,7 @@ export type WPopoverProps = Omit<ComponentProps<'div'>, 'popover'> & {
   matchTriggerWidth?: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
-  anchorRef: RefObject<HTMLElement | null>
+  anchorRef: RefObject<HTMLElement | SVGElement | null>
 }
 
 export function WPopover({
@@ -77,8 +77,11 @@ export function WPopover({
     }
     if (open) {
       position()
-      if (!element.matches(':popover-open'))
-        element.showPopover({ source: anchorRef.current ?? undefined })
+      if (!element.matches(':popover-open')) {
+        const anchor = anchorRef.current
+        if (anchor instanceof HTMLElement) element.showPopover({ source: anchor })
+        else element.showPopover()
+      }
       position()
     } else if (element.matches(':popover-open')) element.hidePopover()
     const schedulePosition = () => {

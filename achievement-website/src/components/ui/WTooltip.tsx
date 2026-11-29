@@ -1,14 +1,15 @@
 import { cloneElement, useEffect, useRef, useState, type ReactElement, type Ref } from 'react'
 import { WPopover, type WPopoverPlacement } from './WPopover'
+type TooltipTarget = HTMLElement | SVGElement
 type TargetProps = {
-  ref?: Ref<HTMLElement>
-  onPointerEnter?: (event: React.PointerEvent<HTMLElement>) => void
-  onPointerLeave?: (event: React.PointerEvent<HTMLElement>) => void
-  onPointerDown?: (event: React.PointerEvent<HTMLElement>) => void
-  onFocus?: (event: React.FocusEvent<HTMLElement>) => void
-  onBlur?: (event: React.FocusEvent<HTMLElement>) => void
-  onClick?: (event: React.MouseEvent<HTMLElement>) => void
-  onKeyDown?: (event: React.KeyboardEvent<HTMLElement>) => void
+  ref?: Ref<TooltipTarget>
+  onPointerEnter?: (event: React.PointerEvent<TooltipTarget>) => void
+  onPointerLeave?: (event: React.PointerEvent<TooltipTarget>) => void
+  onPointerDown?: (event: React.PointerEvent<TooltipTarget>) => void
+  onFocus?: (event: React.FocusEvent<TooltipTarget>) => void
+  onBlur?: (event: React.FocusEvent<TooltipTarget>) => void
+  onClick?: (event: React.MouseEvent<TooltipTarget>) => void
+  onKeyDown?: (event: React.KeyboardEvent<TooltipTarget>) => void
 }
 export type WTooltipProps = {
   text?: string
@@ -17,7 +18,7 @@ export type WTooltipProps = {
   delay?: number
 }
 export function WTooltip({ text = '', children, placement = 'top', delay = 300 }: WTooltipProps) {
-  const anchorRef = useRef<HTMLElement>(null)
+  const anchorRef = useRef<TooltipTarget>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [open, setOpen] = useState(false)
   function hide() {
