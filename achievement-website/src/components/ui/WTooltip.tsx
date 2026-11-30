@@ -44,7 +44,7 @@ export function WTooltip({ text = '', children, placement = 'top', delay = 300 }
         },
         onPointerEnter: (event) => {
           original.onPointerEnter?.(event)
-          show()
+          if (event.pointerType === 'mouse') show()
         },
         onPointerLeave: (event) => {
           original.onPointerLeave?.(event)

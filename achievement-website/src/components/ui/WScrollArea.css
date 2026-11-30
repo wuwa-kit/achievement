@@ -22,9 +22,3 @@
 .sidebar .w-scrollbar {
   --color-muted: var(--color-nav-muted);
 }
-@media (prefers-reduced-motion: reduce) {
-  .w-scrollbar,
-  .w-scrollbar * {
-    transition: none !important;
-  }
-}

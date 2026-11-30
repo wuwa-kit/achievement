@@ -50,7 +50,7 @@ export function DesktopUpdate() {
           <WSvg
             name={manualChecking ? 'loader-circle' : 'refresh-cw'}
             size={20}
-            className={manualChecking ? 'motion-safe:animate-spin' : undefined}
+            className={manualChecking ? 'animate-spin' : undefined}
           />
         </WIconButton>
       </WTooltip>
@@ -76,7 +76,7 @@ export function DesktopUpdate() {
                 <>
                   <div className="h-1.5 overflow-hidden rounded-full bg-(--color-surface-soft)">
                     <div
-                      className="h-full rounded-full bg-(--color-accent) motion-safe:transition-[width]"
+                      className="h-full rounded-full bg-(--color-accent) transition-[width]"
                       style={{ width: `${progress}%` }}
                     />
                   </div>

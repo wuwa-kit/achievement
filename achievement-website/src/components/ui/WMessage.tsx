@@ -22,7 +22,7 @@ export function WMessage() {
     >
       <div
         key={message.id}
-        className="w-message flex items-center gap-2.5 rounded-[9px] border border-(--color-border) bg-(--color-surface) px-3.5 py-3 text-[13px] leading-[1.6] shadow-[0_6px_24px] shadow-(color:--color-shadow)/18 data-[type=error]:border-[color-mix(in_srgb,var(--color-danger)_45%,var(--color-border))] data-[type=error]:text-(--color-danger) animate-[w-message-enter_180ms_ease-out_both] data-[closing=true]:animate-[w-message-leave_180ms_ease-in_both] motion-safe:w-transition-colors"
+        className="w-message flex items-center gap-2.5 rounded-[9px] border border-(--color-border) bg-(--color-surface) px-3.5 py-3 text-[13px] leading-[1.6] shadow-[0_6px_24px] shadow-(color:--color-shadow)/18 data-[type=error]:border-[color-mix(in_srgb,var(--color-danger)_45%,var(--color-border))] data-[type=error]:text-(--color-danger) animate-[w-message-enter_180ms_ease-out_both] data-[closing=true]:animate-[w-message-leave_180ms_ease-in_both] w-transition-colors"
         data-type={message.type}
         data-closing={message.closing}
       >

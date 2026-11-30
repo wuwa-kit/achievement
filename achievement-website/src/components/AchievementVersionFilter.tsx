@@ -43,7 +43,7 @@ export function AchievementVersionFilter({
         </WEllipsis>
         <WSvg
           name="chevron-down"
-          className="shrink-0 group-data-[expanded=true]:rotate-180 motion-safe:transition-transform"
+          className="shrink-0 group-data-[expanded=true]:rotate-180 transition-transform"
           size={14}
         />
       </WButton>

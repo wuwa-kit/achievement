@@ -34,11 +34,52 @@ test('hover-open archive actions close when clicking their trigger', async ({ pa
   await page.goto('/')
   const trigger = page.getByTestId('档案更多操作')
   const panel = page.locator('.archive-actions-menu')
+  await expect(trigger).toBeEnabled()
   await trigger.hover()
   await expect(panel).toBeVisible()
   await trigger.click()
   await expect(trigger).toHaveAttribute('data-expanded', 'false')
   await expect(panel).toHaveCount(0)
+})
+
+test('touch and pen pointer entry do not open hover menus or tooltips', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('/')
+  const trigger = page.getByTestId('档案更多操作')
+  await expect(trigger).toBeEnabled()
+  await page.clock.install()
+  await page.clock.pauseAt(Date.now())
+  for (const pointerType of ['touch', 'pen']) {
+    await trigger.dispatchEvent('pointerover', { pointerType })
+    await page.clock.runFor(500)
+    await expect(page.locator('.archive-actions-menu, .w-tooltip')).toHaveCount(0)
+    await trigger.dispatchEvent('pointerout', { pointerType })
+  }
+  await page.clock.resume()
+  if (isMobile) await trigger.tap()
+  else await trigger.click()
+  await expect(page.locator('.archive-actions-menu')).toBeVisible()
+})
+
+test('menu content closes on Escape and focus leaving the shared popover', async ({ page }) => {
+  await page.goto('/')
+  const trigger = page.getByTestId('档案更多操作')
+  await expect(trigger).toBeEnabled()
+  await trigger.focus()
+  await trigger.press('Enter')
+  const menu = page.locator('.archive-actions-menu')
+  await expect(menu).toBeVisible()
+  await menu.locator('button').first().focus()
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await trigger.press('Enter')
+  await expect(menu).toBeVisible()
+  await menu.locator('button').first().focus()
+  await page.getByTestId('搜索成就').focus()
+  await expect(menu).toHaveCount(0)
 })
 
 test('nested select closes independently and the parent trigger closes both menus', async ({

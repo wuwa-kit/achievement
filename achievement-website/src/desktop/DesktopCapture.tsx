@@ -35,7 +35,7 @@ export function DesktopCapture({ onQualityRequired }: { onQualityRequired: () =>
                 <WSvg
                   name="loader-circle"
                   size="1em"
-                  className="text-(--color-accent) motion-safe:animate-spin motion-safe:[animation-duration:900ms]"
+                  className="text-(--color-accent) animate-spin [animation-duration:900ms]"
                 />
               )}
               <span className="min-w-0 wrap-anywhere">{t(`${status}.title`)}</span>

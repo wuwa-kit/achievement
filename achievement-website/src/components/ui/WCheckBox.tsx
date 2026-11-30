@@ -15,7 +15,7 @@ export function WCheckBox({
 }: WCheckBoxProps) {
   return (
     <label
-      className={`w-checkbox inline-flex cursor-pointer items-center gap-1.5 rounded-sm px-[var(--checkbox-px,8px)] py-[7px] text-[length:var(--checkbox-text,12px)] [&:hover:not([data-disabled=true])]:bg-(--color-surface-soft) data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-55 motion-safe:w-transition-colors ${className}`}
+      className={`w-checkbox inline-flex cursor-pointer items-center gap-1.5 rounded-sm px-[var(--checkbox-px,8px)] py-[7px] text-[length:var(--checkbox-text,12px)] [&:hover:not([data-disabled=true])]:bg-(--color-surface-soft) data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-55 w-transition-colors ${className}`}
       data-disabled={disabled}
     >
       <span className="relative grid size-4 flex-none place-items-center">
@@ -26,13 +26,13 @@ export function WCheckBox({
           disabled={disabled}
           onChange={(event) => onCheckedChange?.(event.currentTarget.checked)}
         />
-        <span className="pointer-events-none absolute inset-0 rounded-[3px] border border-(--color-border-strong) bg-(--color-surface) peer-[:is(:checked,:indeterminate)]:border-(--color-accent) peer-[:is(:checked,:indeterminate)]:bg-(--color-accent) motion-safe:w-transition-colors forced-colors:hidden" />
+        <span className="pointer-events-none absolute inset-0 rounded-[3px] border border-(--color-border-strong) bg-(--color-surface) peer-[:is(:checked,:indeterminate)]:border-(--color-accent) peer-[:is(:checked,:indeterminate)]:bg-(--color-accent) w-transition-colors forced-colors:hidden" />
         <WSvg
           name="check"
           size={14}
-          className="pointer-events-none relative col-start-1 row-start-1 scale-75 text-(--color-on-accent) opacity-0 peer-[:checked:not(:indeterminate)]:scale-100 peer-[:checked:not(:indeterminate)]:opacity-100 motion-safe:transition-[opacity,scale] forced-colors:hidden"
+          className="pointer-events-none relative col-start-1 row-start-1 scale-75 text-(--color-on-accent) opacity-0 peer-[:checked:not(:indeterminate)]:scale-100 peer-[:checked:not(:indeterminate)]:opacity-100 transition-[opacity,scale] forced-colors:hidden"
         />
-        <span className="pointer-events-none relative col-start-1 row-start-1 h-0.5 w-2 scale-x-75 rounded-full bg-(--color-on-accent) opacity-0 peer-indeterminate:scale-x-100 peer-indeterminate:opacity-100 motion-safe:transition-[opacity,scale] forced-colors:hidden" />
+        <span className="pointer-events-none relative col-start-1 row-start-1 h-0.5 w-2 scale-x-75 rounded-full bg-(--color-on-accent) opacity-0 peer-indeterminate:scale-x-100 peer-indeterminate:opacity-100 transition-[opacity,scale] forced-colors:hidden" />
       </span>
       {children != null && <span className="w-checkbox-label">{children}</span>}
     </label>

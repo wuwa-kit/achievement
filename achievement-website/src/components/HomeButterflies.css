@@ -24,10 +24,8 @@
     }
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .home-butterfly[data-floating='true'] {
-      animation: home-butterfly-hover var(--butterfly-duration) ease-in-out var(--butterfly-delay)
-        infinite;
-    }
+  .home-butterfly[data-floating='true'] {
+    animation: home-butterfly-hover var(--butterfly-duration) ease-in-out var(--butterfly-delay)
+      infinite;
   }
 }

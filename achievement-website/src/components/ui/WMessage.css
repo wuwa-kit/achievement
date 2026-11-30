@@ -14,8 +14,3 @@
     transform: translateY(-8px);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .w-message {
-    animation-duration: 1ms;
-  }
-}

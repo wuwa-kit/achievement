@@ -112,7 +112,7 @@ export function WPopover({
       {...props}
       ref={ref}
       popover="auto"
-      className={`w-popover fixed inset-auto m-0 overflow-hidden rounded-lg border-[length:var(--popover-border-width,1px)] border-(--color-border) bg-[var(--popover-bg,var(--color-surface))] p-[var(--popover-padding,0px)] text-[color:var(--popover-text,var(--color-text))] shadow-[0_8px_28px] shadow-(color:--color-shadow)/20 ${className}`}
+      className={`w-popover fixed inset-auto m-0 w-max overflow-hidden rounded-lg border-[length:var(--popover-border-width,1px)] border-(--color-border) bg-[var(--popover-bg,var(--color-surface))] p-[var(--popover-padding,0px)] text-[color:var(--popover-text,var(--color-text))] shadow-[0_8px_28px] shadow-(color:--color-shadow)/20 ${className}`}
       data-state={open ? 'open' : 'closing'}
     >
       {content}

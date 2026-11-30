@@ -37,7 +37,7 @@ export function ViewerHeader({
       <div className="topbar-records flex min-w-0 items-center gap-2 max-md:flex-1 narrow:gap-1">
         <WIconButton
           variant="ghost"
-          className="icon-button mobile-menu text-(--color-muted) hover:text-(--color-text) max-md:size-11 min-[901px]:hidden"
+          className="icon-button mobile-menu text-(--color-muted) hover:text-(--color-text) max-md:size-11 sidebar-docked:hidden"
           data-testid="打开导航"
           onClick={onOpenNavigation}
         >

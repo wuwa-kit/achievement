@@ -64,7 +64,7 @@ export function ExportToolIntro() {
               </div>
             </div>
           </WScrollArea>
-          <div className="flex shrink-0 flex-wrap gap-2 border-t border-(--color-border) p-5 text-sm leading-relaxed max-[420px]:flex-col">
+          <div className="flex shrink-0 flex-wrap gap-2 border-t border-(--color-border) p-5 text-sm leading-relaxed dialog-stack:flex-col">
             <a
               className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md bg-(--color-accent) px-4 py-2.5 text-center font-medium text-(--color-on-accent) hover:bg-(--color-accent-hover)"
               href="https://www.bilibili.com/video/BV1p8sW6TEPJ/"

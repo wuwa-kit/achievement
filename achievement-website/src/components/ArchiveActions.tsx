@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { useResponsive, useUnmount } from 'ahooks'
+import { useState } from 'react'
+import { useResponsive } from './ui/useResponsive'
 import { useTranslation } from 'react-i18next'
 import { useViewerStore } from '../stores/viewer'
 import { WIconButton, iconButtonClass } from './ui/WIconButton'
@@ -17,26 +17,15 @@ export function ArchiveActions({ onImport }: { onImport: () => void }) {
   const [expanded, setExpanded] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ key: string; uid: string | null } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const disabled = busy || receiving
-  const { anchorRef, triggerProps, popoverProps } = usePopoverTrigger(
-    expanded && !disabled,
-    (open) => (open ? openMenu() : closeMenu()),
-  )
+  const {
+    triggerProps,
+    popoverProps,
+    close: closeMenu,
+  } = usePopoverTrigger(expanded, setExpanded, { hover: true, disabled })
   const actionClass = compact
     ? 'flex min-h-11 items-center gap-2 rounded-md px-3 py-2 text-start text-sm enabled:hover:bg-(--color-surface-soft)'
     : `topbar-icon text-(--color-accent) ${iconButtonClass}`
-  useUnmount(() => clearTimeout(hoverTimer.current))
-
-  function openMenu() {
-    clearTimeout(hoverTimer.current)
-    setExpanded(true)
-  }
-
-  function closeMenu() {
-    clearTimeout(hoverTimer.current)
-    setExpanded(false)
-  }
 
   return (
     <>
@@ -53,28 +42,7 @@ export function ArchiveActions({ onImport }: { onImport: () => void }) {
         </WTooltip>
       )}
       {(data || compact) && (
-        <div
-          className="archive-actions flex-none"
-          onPointerEnter={(event) => {
-            if (event.pointerType !== 'mouse' || disabled) return
-            clearTimeout(hoverTimer.current)
-            if (!expanded) hoverTimer.current = setTimeout(openMenu, 200)
-          }}
-          onPointerLeave={(event) => {
-            clearTimeout(hoverTimer.current)
-            if (event.pointerType !== 'mouse' || event.currentTarget.matches(':focus-within'))
-              return
-            if (expanded) hoverTimer.current = setTimeout(closeMenu, 300)
-          }}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) closeMenu()
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape' || event.defaultPrevented) return
-            closeMenu()
-            anchorRef.current?.focus()
-          }}
-        >
+        <div className="archive-actions flex-none">
           <WTooltip text={t('common.archiveActions')}>
             <WIconButton
               {...triggerProps}

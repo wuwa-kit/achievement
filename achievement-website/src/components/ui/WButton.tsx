@@ -21,7 +21,7 @@ export function WButton({
         onClick?.(event)
       }}
       disabled={disabled || loading}
-      className={`cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 motion-safe:[transition:var(--w-color-transition),transform_var(--w-color-transition-duration)_ease] ${className}`}
+      className={`cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 [transition:var(--w-color-transition),transform_var(--w-color-transition-duration)_ease] ${className}`}
     />
   )
 }

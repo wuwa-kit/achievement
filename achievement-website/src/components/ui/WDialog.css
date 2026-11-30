@@ -42,10 +42,3 @@
     opacity: 0;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .w-dialog,
-  .w-dialog::backdrop {
-    transition: none;
-  }
-}

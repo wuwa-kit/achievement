@@ -63,10 +63,14 @@ export function WSelect({
   const selected = options.findIndex((option) => option.value === value)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(selected)
-  const { anchorRef, triggerProps, popoverProps } = usePopoverTrigger(open, (nextOpen) => {
-    if (nextOpen) show()
-    else setOpen(false)
-  })
+  const { anchorRef, triggerProps, popoverProps } = usePopoverTrigger(
+    open,
+    (nextOpen) => {
+      if (nextOpen) show()
+      else setOpen(false)
+    },
+    { disabled },
+  )
   useImperativeHandle(forwardedRef, () => anchorRef.current!, [])
   const id = useId()
   const search = useRef({ text: '', time: 0 })
@@ -87,9 +91,6 @@ export function WSelect({
     setOpen(false)
     anchorRef.current?.focus({ preventScroll: true })
   }
-  useEffect(() => {
-    if (disabled) setOpen(false)
-  }, [disabled])
   useEffect(() => {
     if (open) document.getElementById(`${id}-${active}`)?.scrollIntoView({ block: 'nearest' })
   }, [open, active, id])
@@ -167,7 +168,7 @@ export function WSelect({
             <span className="w-select-value truncate">{options[selected]?.children ?? ''}</span>
             <WSvg
               name="chevron-down"
-              className="w-select-chevron shrink-0 transition-transform duration-160 ease-[ease] group-data-[expanded=true]/select:rotate-180 motion-reduce:transition-none"
+              className="w-select-chevron shrink-0 transition-transform duration-160 ease-[ease] group-data-[expanded=true]/select:rotate-180"
               size={14}
             />
           </>

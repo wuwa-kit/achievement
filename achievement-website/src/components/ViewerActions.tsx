@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useResponsive } from 'ahooks'
+import { useResponsive } from './ui/useResponsive'
 import { useTranslation } from 'react-i18next'
 import { WIconButton } from './ui/WIconButton'
 import { WPopover } from './ui/WPopover'
@@ -16,22 +16,13 @@ export function ViewerActions() {
   const { t } = useTranslation()
   const compact = !useResponsive().md
   const [expanded, setExpanded] = useState(false)
-  const { anchorRef, triggerProps, popoverProps } = usePopoverTrigger(expanded, setExpanded)
+  const { triggerProps, popoverProps } = usePopoverTrigger(expanded, setExpanded)
 
   return (
     <div className="topbar-actions flex flex-none items-center gap-2 max-md:gap-1">
       <ExportToolIntro />
       {compact ? (
-        <div
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(false)
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape' || event.defaultPrevented) return
-            setExpanded(false)
-            anchorRef.current?.focus()
-          }}
-        >
+        <div>
           <WTooltip text={t('ui.moreActions')}>
             <WIconButton
               {...triggerProps}

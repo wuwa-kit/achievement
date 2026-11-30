@@ -22,7 +22,7 @@ export function HistoryCard({
   onDelete: () => void
 }) {
   const [open, setOpen] = useState(false)
-  const { triggerProps, popoverProps } = usePopoverTrigger(open, setOpen)
+  const { triggerProps, popoverProps, close } = usePopoverTrigger(open, setOpen, { disabled })
   const { t } = useTranslation()
   return (
     <div className="desktop-history-card flex items-center gap-4 rounded-[9px] border border-(--color-border) bg-(--color-surface) px-[18px] py-2.5">
@@ -93,7 +93,7 @@ export function HistoryCard({
             className="block w-full rounded-[5px] px-3.5 py-2.5 text-left text-[13px] enabled:hover:bg-(--color-surface-soft)"
             disabled={disabled}
             onClick={() => {
-              setOpen(false)
+              close()
               onExport(format)
             }}
           >

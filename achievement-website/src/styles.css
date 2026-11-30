@@ -1,28 +1,9 @@
 @import 'tailwindcss' source(none);
+@config '../tailwind.config.ts';
 
 @source './';
 @source '../index.html';
 
-@custom-variant compact {
-  @media (max-width: 1250px) {
-    @slot;
-  }
-}
-@custom-variant sidebar-overlay {
-  @media (max-width: 900px) {
-    @slot;
-  }
-}
-@custom-variant narrow {
-  @media (max-width: 600px) {
-    @slot;
-  }
-}
-@custom-variant desktop-narrow {
-  @media (max-width: 560px) {
-    @slot;
-  }
-}
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @utility w-transition-colors {
@@ -87,15 +68,6 @@
   background: var(--color-nav-gold);
   transform: translateX(-50%);
   pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-  }
 }
 
 [hidden] {
