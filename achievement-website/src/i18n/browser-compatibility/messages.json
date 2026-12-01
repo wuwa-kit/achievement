@@ -1,0 +1,14 @@
+{
+  "zh-CN": {
+    "title": "浏览器版本过低",
+    "description": "当前浏览器版本较旧，部分功能可能无法正常使用。请升级当前浏览器，或点击下方链接下载新版 Chrome 后重新打开此页面",
+    "close": "关闭",
+    "downloadChrome": "下载最新Chrome"
+  },
+  "en": {
+    "title": "Your browser is outdated",
+    "description": "Some features may not work in your current browser version. Update your browser, or use the link below to download the latest Chrome and reopen this page",
+    "close": "Close",
+    "downloadChrome": "Download the latest Chrome"
+  }
+}

@@ -7,6 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { Features } from 'lightningcss'
 import { z } from 'zod'
 import { catalogPng } from './build/catalog-png.ts'
+import { browserCompatibility } from './build/browser-compatibility.ts'
 
 const exclusiveGroupsSchema = z.array(z.array(z.number().int().positive()).min(2))
 
@@ -137,6 +138,7 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
     plugins: [
       react(),
       tailwindcss(),
+      !desktopBuild && browserCompatibility(),
       catalog?.plugin,
       copyRoutePages(),
       assetUrl && removeExternalAssets(assetUrl),
