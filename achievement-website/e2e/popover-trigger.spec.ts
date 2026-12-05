@@ -1,5 +1,23 @@
 import { expect, test } from '@playwright/test'
 
+test('version filter stays open when clicking successive checkbox labels', async ({ page }) => {
+  await page.goto('/')
+  const notice = page.locator('.browser-compatibility-notice')
+  if (await notice.isVisible()) await notice.locator('button').click()
+  await page.getByTestId('版本筛选').click()
+  const panel = page.getByTestId('版本筛选弹层')
+  for (const version of ['3.8', '3.7', '3.6']) {
+    const checkbox = panel.locator(`input[data-version="${version}"]`)
+    await checkbox.locator('xpath=ancestor::label').locator('.w-checkbox-label').click()
+    await expect(panel).toHaveAttribute('data-state', 'open')
+    await expect(checkbox).toBeChecked()
+  }
+  await page.getByTestId('搜索成就').focus()
+  await expect(panel).toHaveAttribute('data-state', 'open')
+  await page.getByTestId('搜索成就').click()
+  await expect(panel).toHaveCount(0)
+})
+
 for (const menu of [
   { trigger: '档案更多操作', panel: '.archive-actions-menu', compact: false },
   { trigger: 'viewer-more-actions', panel: '.viewer-actions-menu', compact: true },
@@ -63,8 +81,10 @@ test('touch and pen pointer entry do not open hover menus or tooltips', async ({
   await expect(page.locator('.archive-actions-menu')).toBeVisible()
 })
 
-test('menu content closes on Escape and focus leaving the shared popover', async ({ page }) => {
+test('menu content stays open on blur and closes on Escape or outside clicks', async ({ page }) => {
   await page.goto('/')
+  const notice = page.locator('.browser-compatibility-notice')
+  if (await notice.isVisible()) await notice.locator('button').click()
   const trigger = page.getByTestId('档案更多操作')
   await expect(trigger).toBeEnabled()
   await trigger.focus()
@@ -79,6 +99,8 @@ test('menu content closes on Escape and focus leaving the shared popover', async
   await expect(menu).toBeVisible()
   await menu.locator('button').first().focus()
   await page.getByTestId('搜索成就').focus()
+  await expect(menu).toHaveAttribute('data-state', 'open')
+  await page.mouse.click(2, page.viewportSize()!.height - 2)
   await expect(menu).toHaveCount(0)
 })
 

@@ -3,7 +3,6 @@ import {
   useEffect,
   useId,
   useRef,
-  type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
@@ -60,11 +59,6 @@ export function usePopoverTrigger(
       cancelHover()
       if (!contains(event.relatedTarget) && !contains(document.activeElement) && open)
         delayedClose.run()
-    },
-    onBlur(event: FocusEvent<HTMLElement>) {
-      // Pointer buttons deliberately blur themselves; native light-dismiss handles outside clicks.
-      if (!event.relatedTarget && event.target instanceof HTMLButtonElement) return
-      if (!contains(event.relatedTarget)) changeOpen(false)
     },
     onKeyDown(event: KeyboardEvent<HTMLElement>) {
       if (event.key !== 'Escape' || event.defaultPrevented || !open) return
