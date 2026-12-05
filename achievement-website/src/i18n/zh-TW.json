@@ -394,6 +394,13 @@
     "textLanguage": "成就文字語言"
   },
   "native": {
+    "webView2Missing": "WebView2 Runtime not found",
+    "webView2InstallDetails": "This app requires Microsoft Edge WebView2 Runtime. Download and run the x64 installer from Microsoft using the link below, then reopen this app",
+    "webView2CopyLink": "Copy link",
+    "webView2OpenLink": "Open link",
+    "webView2LinkCopied": "Copied",
+    "webView2CopyFailed": "Could not copy the link. Select and copy the link manually",
+    "webView2OpenFailed": "Could not open your browser. Copy the link and open it in your browser",
     "zipFilter": "ZIP 壓縮檔 (*.zip)|*.zip",
     "logsSaveFailed": "無法儲存日誌壓縮檔",
     "startup": "桌面介面啟動失敗。請確認已安裝 Microsoft Edge WebView2 Runtime",

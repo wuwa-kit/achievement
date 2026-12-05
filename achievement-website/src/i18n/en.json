@@ -394,6 +394,13 @@
     "textLanguage": "Achievement text language"
   },
   "native": {
+    "webView2Missing": "WebView2 Runtime not found",
+    "webView2InstallDetails": "This app requires Microsoft Edge WebView2 Runtime. Download and run the x64 installer from Microsoft using the link below, then reopen this app",
+    "webView2CopyLink": "Copy link",
+    "webView2OpenLink": "Open link",
+    "webView2LinkCopied": "Copied",
+    "webView2CopyFailed": "Could not copy the link. Select and copy the link manually",
+    "webView2OpenFailed": "Could not open your browser. Copy the link and open it in your browser",
     "zipFilter": "ZIP archive (*.zip)|*.zip",
     "logsSaveFailed": "Could not save the log archive",
     "startup": "Desktop UI failed to start. Please install Microsoft Edge WebView2 Runtime",

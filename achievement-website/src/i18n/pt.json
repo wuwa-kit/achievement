@@ -394,6 +394,13 @@
     "textLanguage": "Idioma do texto das conquistas"
   },
   "native": {
+    "webView2Missing": "WebView2 Runtime not found",
+    "webView2InstallDetails": "This app requires Microsoft Edge WebView2 Runtime. Download and run the x64 installer from Microsoft using the link below, then reopen this app",
+    "webView2CopyLink": "Copy link",
+    "webView2OpenLink": "Open link",
+    "webView2LinkCopied": "Copied",
+    "webView2CopyFailed": "Could not copy the link. Select and copy the link manually",
+    "webView2OpenFailed": "Could not open your browser. Copy the link and open it in your browser",
     "zipFilter": "Arquivo ZIP (*.zip)|*.zip",
     "logsSaveFailed": "Não foi possível salvar o arquivo de logs",
     "startup": "Não foi possível iniciar a interface do desktop. Instale o Microsoft Edge WebView2 Runtime",

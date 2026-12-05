@@ -394,6 +394,13 @@
     "textLanguage": "업적 텍스트 언어"
   },
   "native": {
+    "webView2Missing": "WebView2 Runtime not found",
+    "webView2InstallDetails": "This app requires Microsoft Edge WebView2 Runtime. Download and run the x64 installer from Microsoft using the link below, then reopen this app",
+    "webView2CopyLink": "Copy link",
+    "webView2OpenLink": "Open link",
+    "webView2LinkCopied": "Copied",
+    "webView2CopyFailed": "Could not copy the link. Select and copy the link manually",
+    "webView2OpenFailed": "Could not open your browser. Copy the link and open it in your browser",
     "zipFilter": "ZIP 압축 파일 (*.zip)|*.zip",
     "logsSaveFailed": "로그 압축 파일을 저장할 수 없습니다",
     "startup": "데스크톱 화면을 시작하지 못했습니다. Microsoft Edge WebView2 Runtime을 설치해 주세요",

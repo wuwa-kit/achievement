@@ -394,6 +394,13 @@
     "textLanguage": "成就文本语言"
   },
   "native": {
+    "webView2Missing": "未检测到 WebView2 运行时",
+    "webView2InstallDetails": "此应用需要 Microsoft Edge WebView2 运行时才能启动，请通过下方链接下载并运行微软官方 x64 安装程序，安装完成后重新打开此应用",
+    "webView2CopyLink": "复制链接",
+    "webView2OpenLink": "打开链接",
+    "webView2LinkCopied": "已复制",
+    "webView2CopyFailed": "无法复制链接，请选中链接后手动复制",
+    "webView2OpenFailed": "无法打开浏览器，请复制链接并在浏览器中打开",
     "zipFilter": "ZIP 压缩包 (*.zip)|*.zip",
     "logsSaveFailed": "无法保存日志压缩包",
     "startup": "桌面界面启动失败。请确认已安装 Microsoft Edge WebView2 Runtime",

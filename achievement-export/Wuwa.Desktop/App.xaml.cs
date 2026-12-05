@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
+using Microsoft.Web.WebView2.Core;
 using Wuwa.Export;
 
 namespace Wuwa.Desktop;
@@ -45,6 +46,25 @@ public partial class App : Application
             AllowSetForegroundWindow(AllowAnyProcess);
             activationEvent.Set();
             Shutdown();
+            return;
+        }
+
+        try
+        {
+            CoreWebView2Environment.GetAvailableBrowserVersionString();
+        }
+        catch (WebView2RuntimeNotFoundException)
+        {
+            var missingRuntime = new MissingWebView2Window();
+            MainWindow = missingRuntime;
+            missingRuntime.Show();
+            activationListener = ThreadPool.RegisterWaitForSingleObject(activationEvent,
+                (_, _) => Dispatcher.BeginInvoke(() =>
+                {
+                    if (missingRuntime.WindowState == WindowState.Minimized)
+                        missingRuntime.WindowState = WindowState.Normal;
+                    missingRuntime.Activate();
+                }), null, Timeout.Infinite, false);
             return;
         }
 
