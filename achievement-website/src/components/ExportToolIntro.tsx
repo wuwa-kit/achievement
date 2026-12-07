@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { WDialog } from './ui/WDialog'
 import { WIconButton } from './ui/WIconButton'
@@ -8,26 +7,22 @@ import { WTooltip } from './ui/WTooltip'
 import { WButton } from './ui/WButton'
 import { useExportToolStore } from '../stores/export-tool'
 
-export function ExportToolIntro() {
+export function ExportToolIntro({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
+  const downloading = useExportToolStore((state) => state.downloadSources !== null)
   const openDownload = useExportToolStore((state) => state.openDownload)
 
   return (
     <>
-      <WTooltip text={t('ui.exportTool.title')}>
-        <WIconButton
-          className="text-(--color-accent) max-md:size-11"
-          data-testid="export-tool-intro"
-          data-expanded={open}
-          onClick={() => setOpen(true)}
-        >
-          <WSvg name="wrench" size={20} />
-        </WIconButton>
-      </WTooltip>
       <WDialog
-        open={open}
-        onOpenChange={setOpen}
+        open={open && !downloading}
+        onOpenChange={onOpenChange}
         closeOnBackdrop
         className="w-[540px] overflow-hidden"
         data-testid="export-tool-dialog"
@@ -43,7 +38,7 @@ export function ExportToolIntro() {
                 variant="ghost"
                 className="text-(--color-muted)"
                 data-testid="close-export-tool-dialog"
-                onClick={() => setOpen(false)}
+                onClick={() => onOpenChange(false)}
               >
                 <WSvg name="x" size={20} />
               </WIconButton>

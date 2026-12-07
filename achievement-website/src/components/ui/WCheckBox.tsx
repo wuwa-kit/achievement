@@ -21,7 +21,7 @@ export function WCheckBox({
       <span className="relative grid size-4 flex-none place-items-center">
         <input
           {...props}
-          className="w-checkbox-input peer absolute inset-0 size-full appearance-none rounded-[3px] [cursor:inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-focus) forced-colors:appearance-auto"
+          className="w-checkbox-input peer absolute inset-0 size-full appearance-none rounded-[3px] [cursor:inherit] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--color-focus) forced-colors:appearance-auto"
           type="checkbox"
           disabled={disabled}
           onChange={(event) => onCheckedChange?.(event.currentTarget.checked)}

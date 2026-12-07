@@ -391,7 +391,14 @@
     "unknownCatalog": "{{count}} nouveaux succès manquent au catalogue. Mettez à jour le catalogue du site ; la progression d’origine est conservée",
     "unknownRewards": "{{count}} succès ont une progression inconnue ({{astrite}} astrites) et sont exclus des récompenses acquises ou restantes",
     "appTitle": "Wuthering Waves · Archives des succès",
-    "textLanguage": "Langue du texte des succès"
+    "textLanguage": "Langue du texte des succès",
+    "importFileGuide": {
+      "description": "Un fichier de succès est un fichier JSON contenant la progression des succès de votre compte, extraite du jeu avec l’outil d’exportation",
+      "noFile": "Pas encore de fichier ? Découvrez l’outil d’exportation et son utilisation",
+      "hasFile": "Vous avez déjà un fichier .json exporté ? Sélectionnez-le sur votre appareil",
+      "viewTool": "Voir l’outil d’exportation",
+      "selectFile": "Choisir un fichier local"
+    }
   },
   "native": {
     "webView2Missing": "WebView2 Runtime not found",

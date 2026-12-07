@@ -44,12 +44,24 @@
       accent-color var(--w-color-transition-duration) ease,
       box-shadow var(--w-color-transition-duration) ease;
   }
+  button:focus:not(:focus-visible),
+  a:focus:not(:focus-visible) {
+    outline: none;
+  }
   button:focus-visible,
   a:focus-visible,
   input:not(.w-input):focus-visible,
   select:focus-visible {
     outline: 2px solid var(--color-focus);
-    outline-offset: 4px;
+    outline-offset: var(--w-focus-offset, 1px);
+  }
+  @media (forced-colors: active) {
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline-color: Highlight;
+    }
   }
   ::selection {
     background-color: var(--color-selection);

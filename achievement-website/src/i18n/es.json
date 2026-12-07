@@ -391,7 +391,14 @@
     "unknownCatalog": "Faltan {{count}} logros nuevos en el catálogo. Actualiza el catálogo del sitio web; se conserva el progreso original",
     "unknownRewards": "Hay {{count}} logros con progreso desconocido ({{astrite}} astritas), excluidos de las recompensas completadas y pendientes",
     "appTitle": "Wuthering Waves · Archivo de logros",
-    "textLanguage": "Idioma del texto de los logros"
+    "textLanguage": "Idioma del texto de los logros",
+    "importFileGuide": {
+      "description": "El archivo de logros es un archivo JSON con el progreso de logros de tu cuenta, leído del juego y exportado con la herramienta de exportación",
+      "noFile": "¿Aún no tienes el archivo? Consulta la herramienta de exportación y cómo usarla",
+      "hasFile": "¿Ya tienes un archivo .json exportado? Selecciónalo en tu dispositivo",
+      "viewTool": "Ver herramienta de exportación",
+      "selectFile": "Seleccionar archivo local"
+    }
   },
   "native": {
     "webView2Missing": "WebView2 Runtime not found",

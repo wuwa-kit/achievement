@@ -1,3 +1,7 @@
+.w-scroll-area:focus {
+  outline: none;
+}
+
 /* Native scrolling stays enabled; only browser-drawn tracks are hidden. */
 * {
   scrollbar-width: none !important;

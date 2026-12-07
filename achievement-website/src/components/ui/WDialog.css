@@ -1,4 +1,5 @@
 .w-dialog {
+  outline: none;
   opacity: 0;
   scale: 0.96;
   transition:

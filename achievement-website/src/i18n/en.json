@@ -391,7 +391,14 @@
     "unknownCatalog": "{{count}} new achievements are missing from the catalog. Update the website catalog; raw progress is preserved",
     "unknownRewards": "{{count}} achievements have unknown progress ({{astrite}} Astrite), excluded from completed and incomplete rewards",
     "appTitle": "Wuthering Waves · Achievement Archive",
-    "textLanguage": "Achievement text language"
+    "textLanguage": "Achievement text language",
+    "importFileGuide": {
+      "description": "An achievement file is a JSON file containing your account’s achievement progress, read from the game and exported using the achievement export tool",
+      "noFile": "No file yet? View the export tool and learn how to use it",
+      "hasFile": "Already have an exported .json file? Select it from your device",
+      "viewTool": "View export tool",
+      "selectFile": "Select local file"
+    }
   },
   "native": {
     "webView2Missing": "WebView2 Runtime not found",

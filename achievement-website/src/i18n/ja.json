@@ -391,7 +391,14 @@
     "unknownCatalog": "{{count}} 件の新しい実績が未収録です。ウェブサイトのカタログを更新してください。元の進捗は保持されています",
     "unknownRewards": "{{count}} 件の実績は進捗不明です（星声 {{astrite}} 個）。達成済み・未達成の報酬には含まれていません",
     "appTitle": "鳴潮 · 実績アーカイブ",
-    "textLanguage": "実績テキストの言語"
+    "textLanguage": "実績テキストの言語",
+    "importFileGuide": {
+      "description": "実績ファイルはアカウントの実績進捗を記録した JSON ファイルです。実績エクスポートツールでゲームから読み取り、エクスポートしてください",
+      "noFile": "ファイルがまだない場合は、エクスポートツールと使い方をご確認ください",
+      "hasFile": "エクスポート済みの .json ファイルがある場合は、ローカルファイルを選択してください",
+      "viewTool": "エクスポートツールを見る",
+      "selectFile": "ローカルファイルを選択"
+    }
   },
   "native": {
     "webView2Missing": "WebView2 Runtime not found",

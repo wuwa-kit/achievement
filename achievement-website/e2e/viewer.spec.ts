@@ -240,6 +240,7 @@ test('JSON import is validated and errors preserve the previous snapshot', async
   await revealArchiveActions(page)
   const fileChooser = page.waitForEvent('filechooser')
   await page.getByTestId('import-achievement-file').click()
+  await page.getByTestId('import-select-local-file').click()
   await (
     await fileChooser
   ).setFiles({

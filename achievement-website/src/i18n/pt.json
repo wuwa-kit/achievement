@@ -391,7 +391,14 @@
     "unknownCatalog": "Faltam {{count}} conquistas novas no catálogo. Atualize o catálogo do site; o progresso original foi preservado",
     "unknownRewards": "{{count}} conquistas têm progresso desconhecido ({{astrite}} Astritas) e não entram nas recompensas concluídas ou pendentes",
     "appTitle": "Wuthering Waves · Arquivo de conquistas",
-    "textLanguage": "Idioma do texto das conquistas"
+    "textLanguage": "Idioma do texto das conquistas",
+    "importFileGuide": {
+      "description": "O arquivo de conquistas é um arquivo JSON com o progresso das conquistas da sua conta, lido do jogo e exportado com a ferramenta de exportação",
+      "noFile": "Ainda não tem o arquivo? Veja a ferramenta de exportação e como usá-la",
+      "hasFile": "Já tem um arquivo .json exportado? Selecione-o no seu dispositivo",
+      "viewTool": "Ver ferramenta de exportação",
+      "selectFile": "Selecionar arquivo local"
+    }
   },
   "native": {
     "webView2Missing": "WebView2 Runtime not found",

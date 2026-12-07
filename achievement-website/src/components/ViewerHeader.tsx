@@ -15,9 +15,15 @@ import { WSvg } from './ui/WSvg'
 
 export function ViewerHeader({
   fileInput,
+  onImport,
+  onFileSelected,
+  onOpenTool,
   onOpenNavigation,
 }: {
   fileInput: RefObject<HTMLInputElement | null>
+  onImport: () => void
+  onFileSelected: () => void
+  onOpenTool: () => void
   onOpenNavigation: () => void
 }) {
   const { t: tr } = useTranslation()
@@ -67,7 +73,7 @@ export function ViewerHeader({
               </WOption>
             ))}
         </WSelect>
-        <ArchiveActions onImport={() => fileInput.current?.click()} />
+        <ArchiveActions onImport={onImport} />
         <WInput
           ref={fileInput}
           type="file"
@@ -77,11 +83,12 @@ export function ViewerHeader({
           onChange={(event) => {
             const file = event.target.files?.[0]
             event.target.value = ''
+            if (file) onFileSelected()
             void importFile(file)
           }}
         />
       </div>
-      <ViewerActions />
+      <ViewerActions onOpenTool={onOpenTool} />
     </div>
   )
 }

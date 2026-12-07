@@ -21,6 +21,7 @@ export function WDialog({
   ...props
 }: WDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
   const { present, content } = useOverlayPresence(open, ref, children)
   const wasPresent = useRef(false)
   useEffect(() => {
@@ -33,13 +34,17 @@ export function WDialog({
 
   useLayoutEffect(() => {
     const dialog = ref.current
-    if (!dialog) return
+    const dialogContent = contentRef.current
+    if (!dialog || !dialogContent) return
     dialog.setAttribute('closedby', closeOnBackdrop ? 'any' : 'closerequest')
     if (open && !dialog.open) {
       // Prevent showModal() from saving the active control for focus restoration.
       const focused = dialog.ownerDocument.activeElement
       if (focused instanceof HTMLElement || focused instanceof SVGElement) focused.blur()
+      // Start keyboard navigation at the dialog, without auto-focusing any controls.
+      dialogContent.inert = true
       dialog.showModal()
+      dialogContent.inert = false
     }
     if (!open && dialog.open) dialog.close()
   }, [open, closeOnBackdrop])
@@ -63,7 +68,9 @@ export function WDialog({
           onOpenChange(false)
       }}
     >
-      {content}
+      <div ref={contentRef} className="contents">
+        {content}
+      </div>
     </dialog>
   )
 }

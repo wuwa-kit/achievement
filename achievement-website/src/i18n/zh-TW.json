@@ -391,7 +391,14 @@
     "unknownCatalog": "有 {{count}} 項新成就尚未收錄，請更新網頁目錄；原始進度已保留",
     "unknownRewards": "另有 {{count}} 項進度未知，對應 {{astrite}} 星聲，未計入已完成或未完成獎勵",
     "appTitle": "鳴潮 · 成就檔案",
-    "textLanguage": "成就文字語言"
+    "textLanguage": "成就文字語言",
+    "importFileGuide": {
+      "description": "成就檔案是記錄帳號成就進度的 JSON 檔案，需要先使用成就匯出工具，從遊戲中讀取並匯出",
+      "noFile": "還沒有檔案？可以先查看匯出工具及使用方法",
+      "hasFile": "已有匯出的 .json 檔案？直接選擇本機檔案即可",
+      "viewTool": "查看匯出工具",
+      "selectFile": "選擇本機檔案"
+    }
   },
   "native": {
     "webView2Missing": "WebView2 Runtime not found",

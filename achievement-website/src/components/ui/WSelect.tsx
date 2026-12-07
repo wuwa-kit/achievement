@@ -18,7 +18,7 @@ import { usePopoverTrigger } from './usePopoverTrigger'
 import { WScrollArea } from './WScrollArea'
 
 export const selectTriggerClass =
-  'group/select inline-flex h-9 min-w-0 items-center [justify-content:var(--select-justify,space-between)] gap-[var(--select-gap,8px)] rounded-md border border-(--color-border) bg-(--color-surface) px-[var(--select-px,12px)] py-0 text-start text-[14px] leading-5 text-(--color-text) enabled:hover:border-(--color-border-strong) enabled:hover:bg-(--color-surface-hover) data-[expanded=true]:border-(--color-border-strong) data-[expanded=true]:bg-(--color-surface-hover)'
+  'group/select inline-flex h-9 min-w-0 items-center [justify-content:var(--select-justify,space-between)] gap-[var(--select-gap,8px)] rounded-md border border-(--color-border) bg-(--color-surface) px-[var(--select-px,12px)] py-0 text-start text-[14px] leading-5 text-(--color-text) enabled:hover:border-(--color-border-strong) enabled:hover:bg-(--color-surface-hover) data-[expanded=true]:border-(--color-border-strong) data-[expanded=true]:bg-(--color-surface-hover) enabled:focus:border-(--color-focus) focus:outline-none forced-colors:focus:[outline:2px_solid_Highlight] forced-colors:focus:outline-offset-1'
 
 type OptionProps = WOptionProps
 export type WSelectProps = Omit<ComponentProps<'button'>, 'value' | 'onChange' | 'children'> & {
@@ -63,6 +63,7 @@ export function WSelect({
   const selected = options.findIndex((option) => option.value === value)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(selected)
+  const [keyboardActive, setKeyboardActive] = useState(false)
   const { anchorRef, triggerProps, popoverProps } = usePopoverTrigger(
     open,
     (nextOpen) => {
@@ -105,6 +106,7 @@ export function WSelect({
         data-value={value}
         onClick={(event) => {
           onClick?.(event)
+          if (!event.defaultPrevented) setKeyboardActive(event.detail === 0)
           triggerProps.onClick(event)
         }}
         onKeyDown={(event) => {
@@ -122,12 +124,14 @@ export function WSelect({
             return
           }
           if (event.key === 'Enter' || event.key === ' ') {
+            setKeyboardActive(true)
             event.preventDefault()
             if (open) choose(active)
             else show()
             return
           }
           if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+            setKeyboardActive(true)
             event.preventDefault()
             if (!open) show(event.key === 'ArrowUp' || event.key === 'End')
             else if (enabled.length) {
@@ -152,6 +156,7 @@ export function WSelect({
               (now - search.current.time < 700 ? search.current.text : '') +
               event.key.toLocaleLowerCase()
             search.current.time = now
+            setKeyboardActive(true)
             const query = search.current.text
             const match = enabled.find((index) =>
               options[index].text.toLocaleLowerCase().startsWith(query),
@@ -191,12 +196,15 @@ export function WSelect({
             value={{
               value,
               activeValue: options[active]?.value,
+              keyboardActive,
               optionId: (optionValue) =>
                 id + '-' + options.findIndex((option) => option.value === optionValue),
               selectValue: (optionValue) =>
                 choose(options.findIndex((option) => option.value === optionValue)),
-              activateValue: (optionValue) =>
-                setActive(options.findIndex((option) => option.value === optionValue)),
+              activateValue: (optionValue) => {
+                setKeyboardActive(false)
+                setActive(options.findIndex((option) => option.value === optionValue))
+              },
             }}
           >
             {children}

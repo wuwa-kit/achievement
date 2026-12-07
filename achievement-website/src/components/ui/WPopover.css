@@ -1,4 +1,6 @@
 .w-popover {
+  outline: none;
+  --w-focus-offset: -2px;
   opacity: 0;
   translate: 0 -4px;
   transition:

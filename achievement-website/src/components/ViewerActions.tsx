@@ -10,9 +10,8 @@ import { WTooltip } from './ui/WTooltip'
 import { WLanguageSwitch } from './ui/WLanguageSwitch'
 import { WThemeSwitch } from './ui/WThemeSwitch'
 import { OpenSourceLink } from './OpenSourceLink'
-import { ExportToolIntro } from './ExportToolIntro'
 
-export function ViewerActions() {
+export function ViewerActions({ onOpenTool }: { onOpenTool: () => void }) {
   const { t } = useTranslation()
   const compact = !useResponsive().md
   const [expanded, setExpanded] = useState(false)
@@ -20,7 +19,15 @@ export function ViewerActions() {
 
   return (
     <div className="topbar-actions flex flex-none items-center gap-2 max-md:gap-1">
-      <ExportToolIntro />
+      <WTooltip text={t('ui.exportTool.title')}>
+        <WIconButton
+          className="text-(--color-accent) max-md:size-11"
+          data-testid="export-tool-intro"
+          onClick={onOpenTool}
+        >
+          <WSvg name="wrench" size={20} />
+        </WIconButton>
+      </WTooltip>
       {compact ? (
         <div>
           <WTooltip text={t('ui.moreActions')}>

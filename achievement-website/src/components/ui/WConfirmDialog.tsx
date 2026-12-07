@@ -52,7 +52,6 @@ export function WConfirmDialog({
       <div className="w-confirm-dialog-actions mt-5 flex flex-wrap justify-end gap-2">
         <WButton
           className="w-confirm-dialog-button rounded-md border border-(--color-border) bg-(--color-surface) px-3 py-[7px] text-(--color-text) enabled:hover:bg-(--color-surface-hover)"
-          autoFocus
           disabled={loading}
           data-testid={cancelTestId}
           onClick={() => onOpenChange(false)}

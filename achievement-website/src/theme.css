@@ -22,7 +22,6 @@
   --line: #dce1ed;
   --input-border: var(--color-border);
   --input-focus: var(--color-focus);
-  --input-focus-ring: color-mix(in srgb, var(--color-focus) 22%, transparent);
 
   /* The sidebar keeps the same dark palette in either theme. */
   --color-nav-page: #151a2a;

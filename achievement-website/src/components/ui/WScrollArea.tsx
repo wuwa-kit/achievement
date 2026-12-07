@@ -25,6 +25,7 @@ function syncScrollbarPosition(instance: OverlayScrollbars) {
 /** Keep the existing element as the viewport so React owns its content and layout. */
 export function WScrollArea({
   page = false,
+  className = '',
   children,
   ref: forwardedRef,
   ...props
@@ -55,6 +56,7 @@ export function WScrollArea({
   return (
     <div
       {...props}
+      className={`w-scroll-area ${className}`}
       ref={(element) => {
         ref.current = element
         if (typeof forwardedRef === 'function') return forwardedRef(element)

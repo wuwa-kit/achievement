@@ -391,7 +391,14 @@
     "unknownCatalog": "有 {{count}} 项新成就尚未收录，请更新网页配置；原始进度已保留",
     "unknownRewards": "另有 {{count}} 项进度未知，对应 {{astrite}} 星声，未计入已完成或未完成奖励",
     "appTitle": "鸣潮 · 成就档案",
-    "textLanguage": "成就文本语言"
+    "textLanguage": "成就文本语言",
+    "importFileGuide": {
+      "description": "成就文件是记录账号成就进度的 JSON 文件，需要先使用成就导出工具，从游戏中读取并导出",
+      "noFile": "还没有文件？可以先查看导出工具及使用方法",
+      "hasFile": "已有导出的 .json 文件？直接选择本地文件即可",
+      "viewTool": "查看导出工具",
+      "selectFile": "选择本地文件"
+    }
   },
   "native": {
     "webView2Missing": "未检测到 WebView2 运行时",

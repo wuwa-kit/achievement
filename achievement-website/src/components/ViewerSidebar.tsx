@@ -123,7 +123,7 @@ export function ViewerSidebar({
         data-open={open}
       >
         <WScrollArea
-          className="sidebar-scroll relative flex h-full w-full flex-col overflow-y-auto px-[18px] pt-[30px] pb-[22px] text-(--color-nav-muted) [--category-inset:6px] [--color-focus:var(--color-nav-gold)] [--nav-gap:10px] [--nav-inset:12px] compact:px-3.5"
+          className="sidebar-scroll relative flex h-full w-full flex-col overflow-y-auto px-[18px] pt-[30px] pb-[22px] text-(--color-nav-muted) [--category-inset:6px] [--w-focus-offset:-2px] [--color-focus:var(--color-nav-gold)] [--nav-gap:10px] [--nav-inset:12px] compact:px-3.5"
           data-testid="成就分类导航"
         >
           <div className="mx-2 mt-[3px] mb-7 flex items-center gap-2">

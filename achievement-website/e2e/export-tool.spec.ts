@@ -140,7 +140,10 @@ test('compact toolbar groups actions and keeps settings usable in the nested men
   await expect(page.locator('.archive-actions-menu .w-language-switch')).toHaveCount(0)
   const chooser = page.waitForEvent('filechooser')
   await page.getByTestId('import-achievement-file').click()
+  await page.getByTestId('import-select-local-file').click()
   await (await chooser).setFiles([])
+  await expect(page.getByTestId('achievement-file-dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(page.locator('.archive-actions-menu')).toHaveCount(0)
   await revealToolbarActions(page)
   await expect(
