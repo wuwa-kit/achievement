@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { WScrollArea } from '#src/components/ui/WScrollArea.tsx'
 import { WButton } from '#src/components/ui/WButton.tsx'
+import { WTooltip } from '#src/components/ui/WTooltip.tsx'
 import { WSvg } from '#src/components/ui/WSvg.tsx'
 import { OpenSourceLink } from '#src/components/shared/OpenSourceLink.tsx'
 import { useDesktopStore } from '#src/stores/desktop.ts'
@@ -24,6 +25,7 @@ export default function SettingsPage() {
   const { search, hash } = useLocation()
   const { loaded, pending, state, exportLogs } = useDesktopStore()
   const frontend = useFrontendUpdateStore()
+  const frontendChecking = frontend.manualChecking || frontend.state?.status === 'checking'
   const settingsScrollRef = useRef<HTMLDivElement>(null)
   const fromExport = ['/achievements', '/achievements/export'].includes(
     new URLSearchParams(search).get('returnTo') ?? '',
@@ -80,27 +82,33 @@ export default function SettingsPage() {
                     frontend.state?.currentVersion ??
                     release.version}
                 </span>
-                <WButton
-                  className={settingsButtonClass}
-                  data-testid="frontend-check-update"
-                  loading={frontend.manualChecking || frontend.state?.status === 'checking'}
-                  onClick={() => void frontend.checkManual()}
-                >
-                  <WSvg name="refresh-cw" size={16} />
-                  {t('desktop.frontend.check')}
-                </WButton>
+                <WTooltip text={t('desktop.frontend.check')}>
+                  <WButton
+                    className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-md text-(--color-muted) enabled:hover:bg-(--color-surface-hover) enabled:hover:text-(--color-text)"
+                    data-testid="frontend-check-update"
+                    loading={frontendChecking}
+                    onClick={() => void frontend.checkManual()}
+                  >
+                    <WSvg
+                      name="refresh-cw"
+                      size={16}
+                      className={frontendChecking ? 'animate-spin' : ''}
+                    />
+                  </WButton>
+                </WTooltip>
               </div>
             </SettingsRow>
             <SettingsRow label={t('desktop.exportLogs')}>
-              <WButton
-                className={settingsButtonClass}
-                data-testid="desktop-export-logs"
-                disabled={!loaded || pending || state.busy}
-                onClick={() => void exportLogs()}
-              >
-                <WSvg name="file-export" size={16} />
-                {t('desktop.exportLogs')}
-              </WButton>
+              <WTooltip text={t('desktop.exportLogs')}>
+                <WButton
+                  className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-md text-(--color-muted) enabled:hover:bg-(--color-surface-hover) enabled:hover:text-(--color-text)"
+                  data-testid="desktop-export-logs"
+                  disabled={!loaded || pending || state.busy}
+                  onClick={() => void exportLogs()}
+                >
+                  <WSvg name="file-export" size={16} />
+                </WButton>
+              </WTooltip>
             </SettingsRow>
           </SettingsSection>
         )}
