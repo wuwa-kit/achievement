@@ -74,53 +74,52 @@ export function DesktopUpdateDialog() {
         {updateNotesForLanguage(offer?.release.notes, i18n.language)}
       </WScrollArea>
       <div className="shrink-0 space-y-4 p-5 text-sm">
-        {!installAllowed && !ready && (
-          <div
-            className="text-xs text-(--color-muted)"
-            data-testid="desktop-update-install-disabled"
-          >
-            {t('desktop.update.debugInstallDisabled')}
-          </div>
-        )}
-        {(downloading || ready) && (
-          <div
-            className="flex h-12 flex-col justify-center text-xs text-(--color-muted)"
-            data-testid="desktop-update-status"
-          >
-            <div data-testid="desktop-update-progress">
-              {downloading && total !== null && total > 0 && (
-                <div
-                  className="mb-2 h-1.5 overflow-hidden rounded-full bg-(--color-surface-soft)"
-                  data-testid="desktop-update-progress-bar"
-                >
+        <div className="flex h-12 flex-col justify-center text-xs text-(--color-muted)">
+          {!installAllowed && !ready && !downloading && (
+            <div
+              className="text-xs text-(--color-muted)"
+              data-testid="desktop-update-install-disabled"
+            >
+              {t('desktop.update.debugInstallDisabled')}
+            </div>
+          )}
+          {(downloading || ready) && (
+            <div data-testid="desktop-update-status">
+              <div data-testid="desktop-update-progress">
+                {downloading && total !== null && total > 0 && (
                   <div
-                    className="h-full rounded-full bg-(--color-accent) transition-[width]"
-                    style={{ width: progress + '%' }}
-                  />
+                    className="mb-2 h-1.5 overflow-hidden rounded-full bg-(--color-surface-soft)"
+                    data-testid="desktop-update-progress-bar"
+                  >
+                    <div
+                      className="h-full rounded-full bg-(--color-accent) transition-[width]"
+                      style={{ width: progress + '%' }}
+                    />
+                  </div>
+                )}
+                <div className="text-xs text-(--color-muted)">
+                  {status === 'cancelling'
+                    ? t('desktop.update.cancelling')
+                    : ready
+                      ? t(
+                          !installAllowed
+                            ? 'desktop.update.debugInstallDisabled'
+                            : busy
+                              ? 'desktop.update.busy'
+                              : 'desktop.update.downloaded',
+                        )
+                      : total !== null && total > 0
+                        ? t('desktop.update.progress', {
+                            percent: progress,
+                            current: megabytes(received),
+                            total: megabytes(total),
+                          })
+                        : t('desktop.update.received', { current: megabytes(received) })}
                 </div>
-              )}
-              <div className="text-xs text-(--color-muted)">
-                {status === 'cancelling'
-                  ? t('desktop.update.cancelling')
-                  : ready
-                    ? t(
-                        !installAllowed
-                          ? 'desktop.update.debugInstallDisabled'
-                          : busy
-                            ? 'desktop.update.busy'
-                            : 'desktop.update.downloaded',
-                      )
-                    : total !== null && total > 0
-                      ? t('desktop.update.progress', {
-                          percent: progress,
-                          current: megabytes(received),
-                          total: megabytes(total),
-                        })
-                      : t('desktop.update.received', { current: megabytes(received) })}
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
         <div className="flex flex-wrap justify-end gap-2">
           {downloading ? (
             <WButton
