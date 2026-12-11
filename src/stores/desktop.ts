@@ -1,0 +1,457 @@
+import { captureAvailable } from '#src/lib/environment.ts'
+import { create } from 'zustand'
+import { immer } from 'zustand/middleware/immer'
+import {
+  host,
+  subscribe,
+  subscribeZoom,
+  getInitialDesktopSettings,
+  type SdkStatus,
+  type CollectionNotice,
+  type GameSettingsRequest,
+  type ResourceTier,
+  type DesktopState,
+} from '#src/platform/bridge.ts'
+import { tr } from '#src/i18n/index.ts'
+import { desktopBootstrap } from '#src/lib/bootstrap.ts'
+import { wMessage } from './message.ts'
+import { wDialog } from './dialog.ts'
+import { useCaptureStore } from './achievements/capture.ts'
+
+interface DesktopStore {
+  sdk: SdkStatus | null
+  sdkHasFiles: boolean
+  sdkChecking: boolean
+  sdkCheckFailed: boolean
+  sdkCheckError: string
+  sdkPreparing: boolean
+  sdkDeleting: boolean
+  deleteSdk(): Promise<void>
+  sdkResume: boolean
+  gameDetected: boolean
+  refreshSdk(): Promise<void>
+  prepareSdk(): Promise<void>
+  zoom: number
+  adjustZoom(direction: 'in' | 'out' | 'reset'): Promise<void>
+  settings: GameSettingsRequest
+  savedGamePath: string
+  savedQuality: ResourceTier | 'auto'
+  saveGameSettings(): Promise<boolean>
+  state: DesktopState
+  loaded: boolean
+  pending: boolean
+  notice: CollectionNotice | null
+  connect(): () => void
+  acceptState(state: DesktopState): void
+  dismissNotice(): void
+  exportLogs(): Promise<void>
+  detectedQuality: ResourceTier | null | undefined
+  wegame: boolean
+  localTiers: ResourceTier[]
+  refreshQuality(): Promise<void>
+  setQuality(value: ResourceTier | 'auto'): Promise<void>
+  setGamePath(path: string): void
+  detectPath(): Promise<void>
+  choosePath(): Promise<void>
+  startExport(sdkPrepared?: boolean): Promise<void>
+  cancelExport(): Promise<void>
+  act(action: () => Promise<unknown>): Promise<void>
+}
+export function hasGameSettingsDraft(
+  state: Pick<DesktopStore, 'settings' | 'savedGamePath' | 'savedQuality'>,
+) {
+  return (
+    state.settings.gamePath !== state.savedGamePath ||
+    (state.settings.quality ?? 'auto') !== state.savedQuality
+  )
+}
+
+let gameSaveTimer: ReturnType<typeof setTimeout> | undefined
+let gameWrites = Promise.resolve(false)
+
+export const useDesktopStore = create<DesktopStore>()(
+  immer((set, get) => ({
+    sdk: null,
+    sdkHasFiles: false,
+    sdkChecking: false,
+    sdkCheckFailed: false,
+    sdkCheckError: '',
+    sdkPreparing: false,
+    sdkDeleting: false,
+    sdkResume: false,
+    gameDetected: false,
+    async refreshSdk() {
+      const gamePath = get().settings.gamePath
+      if (get().sdkPreparing || get().sdkChecking || get().sdkDeleting) return
+      set({ sdkChecking: true, sdkCheckFailed: false, sdkCheckError: '' })
+      try {
+        const sdkHasFiles = await host.sdkHasFiles()
+        set({ sdkHasFiles })
+        if (!get().wegame && !sdkHasFiles) {
+          set({ sdk: null })
+          return
+        }
+        const sdk = await host.sdkCheck()
+        if (get().settings.gamePath === gamePath) set({ sdk, sdkCheckFailed: false })
+      } catch (error) {
+        const diagnostic =
+          error instanceof Error ? String(error.cause ?? error.message) : String(error)
+        console.error('SDK check failed:', diagnostic)
+        if (get().settings.gamePath === gamePath)
+          set({ sdkCheckFailed: true, sdkCheckError: diagnostic })
+      } finally {
+        if (get().settings.gamePath === gamePath) set({ sdkChecking: false })
+      }
+    },
+    async deleteSdk() {
+      if (get().sdkPreparing || get().sdkDeleting || get().state.busy) return
+      await get().act(async () => {
+        set({ sdkDeleting: true })
+        try {
+          await host.sdkDelete()
+          set({
+            sdk: { status: 'missing', received: 0, total: 0, installed: false },
+            sdkHasFiles: false,
+            sdkCheckFailed: false,
+            sdkCheckError: '',
+            sdkResume: false,
+          })
+        } finally {
+          set({ sdkDeleting: false })
+        }
+      })
+    },
+    async prepareSdk() {
+      let resume = false
+      await get().act(async () => {
+        if (get().state.busy) return
+        set({
+          sdkPreparing: true,
+          sdkCheckFailed: false,
+          sdk: {
+            ...get().sdk,
+            status: get().sdk?.total ? 'downloading' : 'preparing',
+            received: 0,
+            total: get().sdk?.total ?? 0,
+          },
+        })
+        try {
+          const ready = await host.sdkPrepare()
+          if (ready) {
+            resume = get().sdkResume
+            set({
+              sdk: { ...get().sdk, status: 'ready', received: 0, total: 0, installed: true },
+              sdkHasFiles: true,
+              sdkResume: false,
+            })
+          } else {
+            set({
+              sdk: {
+                status:
+                  get().state.stage === 'cancelled'
+                    ? (get().state.sdkStatus?.status ?? 'missing')
+                    : 'failed',
+                received: 0,
+                total: get().state.sdkStatus?.total ?? 0,
+              },
+            })
+          }
+        } catch (error) {
+          set({
+            sdk: { ...get().sdk, status: 'failed', received: 0, total: get().sdk?.total ?? 0 },
+          })
+          throw error
+        } finally {
+          try {
+            set({ sdkHasFiles: await host.sdkHasFiles() })
+          } catch (error) {
+            console.error('SDK local inspection failed:', error)
+          }
+          set({ sdkPreparing: false })
+        }
+      })
+      if (get().sdk?.status !== 'failed') await get().refreshSdk()
+      if (resume) {
+        await get().startExport(true)
+      }
+    },
+    zoom: 100,
+    async adjustZoom(direction) {
+      try {
+        set({ zoom: await host.zoomAdjust({ direction }) })
+      } catch (error) {
+        wMessage.error(String(error))
+      }
+    },
+    settings: {
+      gamePath: desktopBootstrap?.gamePath ?? '',
+      quality: desktopBootstrap?.quality ?? 'auto',
+    },
+    savedGamePath: desktopBootstrap?.gamePath ?? '',
+    savedQuality: desktopBootstrap?.quality ?? 'auto',
+    saveGameSettings() {
+      clearTimeout(gameSaveTimer)
+      gameWrites = gameWrites.then(async () => {
+        if (!hasGameSettingsDraft(get())) return true
+        if (get().state.busy || get().sdkPreparing) return false
+        const inputPath = get().settings.gamePath
+        const gamePath = inputPath.trim()
+        if (gamePath && !/\.exe$/i.test(gamePath)) {
+          wMessage.error(tr('settings.invalidPath'))
+          return false
+        }
+        const settings = { ...get().settings, gamePath }
+        try {
+          await host.settingsSave(settings)
+          set((state) => {
+            state.savedGamePath = gamePath
+            state.savedQuality = settings.quality ?? 'auto'
+            if (state.settings.gamePath === inputPath) state.settings.gamePath = gamePath
+          })
+          await get().refreshQuality()
+          await get().refreshSdk()
+          return true
+        } catch (error) {
+          wMessage.error(error instanceof Error ? error.message : String(error))
+          return false
+        }
+      })
+      return gameWrites
+    },
+    state: { stage: 'ready', busy: false, error: null },
+    loaded: false,
+    pending: false,
+    notice: null,
+    acceptState(state) {
+      const previous = get().state
+      useCaptureStore.getState().setRunning(state.busy)
+      set({
+        state: structuredClone(state),
+        ...(get().sdkPreparing && state.busy && state.sdkStatus && get().sdk?.status !== 'stopping'
+          ? { sdk: { ...get().sdk, ...state.sdkStatus } }
+          : {}),
+      })
+      if (state.error && state.error !== previous.error) wMessage.error(state.error)
+      const diagnostic = state.collectionDiagnostic
+      if (
+        diagnostic &&
+        diagnostic.id !== previous.collectionDiagnostic?.id &&
+        state.stage === 'failed'
+      )
+        set({ notice: 'failed' })
+      if (previous.stage !== state.stage) {
+        if (state.stage === 'gameExited' || state.stage === 'closeFailed')
+          set({ notice: state.stage })
+        if (state.stage === 'completed') {
+          const entry = state.history?.find(
+            (item) => !previous.history?.some((old) => old.id === item.id),
+          )
+          if (entry) {
+            useCaptureStore.setState({ running: true })
+            void (async () => {
+              try {
+                const { useViewerStore } = await import('./achievements/viewer.ts')
+                await useViewerStore.getState().acceptCapture(entry.uid)
+                useCaptureStore.getState().setOpen(false)
+                wMessage.success(tr('capture.saved'))
+              } catch (error) {
+                wMessage.error(error instanceof Error ? error.message : tr('ui.storageSaveError'))
+              } finally {
+                useCaptureStore.getState().setRunning(false)
+              }
+            })()
+          }
+        }
+        if (state.stage === 'cancelled') {
+          const key = get().sdkPreparing ? 'desktop.sdk.cancelled' : 'desktop.cancelled'
+          wMessage.info(tr(key))
+        }
+      }
+    },
+    dismissNotice: () => set({ notice: null }),
+    exportLogs: () =>
+      get().act(async () => {
+        if (get().state.busy) return
+        if (await host.collectionExportLogs({ gamePath: get().settings.gamePath }))
+          wMessage.success(tr('desktop.logsSaved'))
+      }),
+    connect() {
+      let active = true
+      let receivedZoom = false
+      const unsubscribeZoom = subscribeZoom((zoom) => {
+        receivedZoom = true
+        set({ zoom })
+      })
+      if (captureAvailable)
+        void host
+          .zoomGet()
+          .then((zoom) => {
+            if (active && !receivedZoom && zoom > 0) set({ zoom })
+          })
+          .catch((error) => {
+            if (active) wMessage.error(String(error))
+          })
+      let receivedState = false
+      const unsubscribe = subscribe((state) => {
+        receivedState = true
+        get().acceptState(state)
+      })
+      void Promise.all([getInitialDesktopSettings(), host.stateGet()])
+        .then(([settings, state]) => {
+          if (!active) return
+          if (!get().loaded)
+            set({
+              savedGamePath: settings.gamePath,
+              savedQuality: settings.quality ?? 'auto',
+              settings: { gamePath: settings.gamePath, quality: settings.quality ?? 'auto' },
+              loaded: true,
+            })
+          if (!receivedState) get().acceptState(state)
+          if (!hasGameSettingsDraft(get())) {
+            void get()
+              .refreshQuality()
+              .then(() => {
+                if (active) void get().refreshSdk()
+              })
+          }
+        })
+        .catch((error) => {
+          if (active) wMessage.error(String(error))
+        })
+      return () => {
+        active = false
+        unsubscribe()
+        unsubscribeZoom()
+      }
+    },
+    async act(action) {
+      if (get().pending) return
+      set({ pending: true })
+      try {
+        await action()
+      } catch (error) {
+        wMessage.error(error instanceof Error ? error.message : String(error))
+      } finally {
+        set({ pending: false })
+      }
+    },
+    detectedQuality: undefined,
+    wegame: false,
+    localTiers: [],
+    async refreshQuality() {
+      const gamePath = get().settings.gamePath
+      if (!gamePath.trim()) {
+        set({ detectedQuality: undefined, localTiers: [], wegame: false, gameDetected: false })
+        return
+      }
+      const detection = await host.gameQuality({ gamePath }).catch(() => null)
+      if (get().settings.gamePath === gamePath)
+        set({
+          detectedQuality: detection?.selected ?? null,
+          localTiers: detection?.localTiers ?? [],
+          wegame: detection?.wegame ?? false,
+          gameDetected: detection !== null,
+        })
+    },
+    setQuality: (quality) =>
+      get().act(async () => {
+        if (get().state.busy || (get().settings.quality ?? 'auto') === quality) return
+        if (quality !== 'auto') {
+          await get().refreshQuality()
+          if (
+            !get().localTiers.includes(quality) &&
+            !(await wDialog.confirm({
+              headingKey: 'desktop.quality.unavailableTitle',
+              messageKey: 'desktop.quality.unavailableBody',
+              confirmKey: 'desktop.quality.continueSwitch',
+            }))
+          )
+            return
+        }
+        set((state) => {
+          state.settings.quality = quality
+        })
+        await get().saveGameSettings()
+      }),
+    setGamePath: (path) => {
+      set((state) => {
+        if (state.settings.gamePath === path) return
+        state.sdkChecking = false
+        state.sdkCheckFailed = false
+        state.sdkResume = false
+        state.gameDetected = false
+        state.wegame = false
+        state.localTiers = []
+        state.detectedQuality = undefined
+        state.settings.gamePath = path
+      })
+      clearTimeout(gameSaveTimer)
+      gameSaveTimer = setTimeout(() => void get().saveGameSettings(), 500)
+    },
+    detectPath: () =>
+      get().act(async () => {
+        const path = await host.gameDetect()
+        if (!path) throw new Error(tr('desktop.notFound'))
+        get().setGamePath(path)
+        await get().saveGameSettings()
+      }),
+    choosePath: () =>
+      get().act(async () => {
+        const path = await host.gameChoose()
+        if (path) {
+          get().setGamePath(path)
+          await get().saveGameSettings()
+        }
+      }),
+    async startExport(sdkPrepared = false) {
+      if (!(await get().saveGameSettings())) return
+      await get().act(async () => {
+        if (get().state.busy || get().notice) return
+        if (!get().savedGamePath) {
+          wMessage.info(tr('desktop.gamePlaceholder'))
+          return
+        }
+        await get().refreshQuality()
+        if (get().wegame && !sdkPrepared) {
+          await get().refreshSdk()
+          if (get().sdkCheckFailed || get().sdk?.status !== 'ready') {
+            set({ sdkResume: true })
+            wMessage.info(
+              tr(
+                get().sdkCheckFailed
+                  ? 'desktop.sdk.checkFailedDescription'
+                  : get().sdk?.status === 'incompatible'
+                    ? 'desktop.sdk.versionMismatch'
+                    : get().sdk?.status === 'outdated'
+                      ? 'desktop.sdk.updateDescription'
+                      : 'desktop.sdk.description',
+              ),
+            )
+            return
+          }
+        }
+        const result = await host.exportStart()
+        if (result === 'qualityRequired') {
+          set({ detectedQuality: null, localTiers: [] })
+          wMessage.info(tr('desktop.quality.choose'))
+        } else if (result) set({ detectedQuality: result })
+      })
+    },
+    async cancelExport() {
+      if (get().sdkPreparing) {
+        const previous = get().sdk
+        set({ sdkResume: false, sdk: { ...previous, status: 'stopping', received: 0, total: 0 } })
+        try {
+          await host.exportCancel()
+        } catch (error) {
+          set({ sdk: previous })
+          wMessage.error(String(error))
+        }
+        return
+      }
+      await get().act(async () => {
+        if (get().state.busy) await host.exportCancel()
+      })
+    },
+  })),
+)

@@ -2,4 +2,12 @@
 /.tools/
 /.env
 /fixtures/local/
+/local-assets/
 node_modules/
+/dist/
+/test-results/
+/playwright-report/
+/release-config.json
+*.log
+
+/public/achievement-catalog.json

@@ -1,0 +1,41 @@
+# WwBox Windows 桌面宿主
+
+客户端使用 Rust + Tauri，业务 UI 复用根目录 `src/`，启动进入工具箱首页。WPF 工程已移除；EXE 不包含 C# 或 dotnet-gcdump，也不需要 .NET Runtime。运行仍需要 Windows x64、WebView2 Runtime 和系统 ICU；发布版请求管理员权限。
+
+## 构建与运行
+
+在仓库根目录运行 `mise exec -- pnpm build:desktop`，默认生成 `src-tauri/target/release/bundle/nsis/WwBox_<版本>_x64-setup.exe`，并保留原始 EXE。安装器在缺少 WebView2 时自动联网下载安装。也可先运行 `pnpm build:ui`，再由独立环境运行 `pnpm build:native` 消费前端产物。构建、展示页部署及更新打包见 [开发指南](development.md) 和 [发布说明](releasing.md)。
+
+本地开发运行 `mise exec -- pnpm dev:desktop`，直接启动 Debug EXE，不使用 setup；仅构建可运行 `mise exec -- pnpm build:desktop:debug`。
+
+双击程序、选择游戏路径并开始采集，登录游戏后等待同步。程序保留原始启动句柄，通过 GC 诊断定位对象，再读取两次成就快照；保存成功后关闭自己启动的游戏。失败或取消会保留游戏。官方启动器记录的 `-krpkg=min|max` 会和资源档位一起传入，支持 SD 精简包；没有包类型记录时不猜测参数。
+
+## WeGame
+
+识别 WeGame 安装标记，检查游戏版本与官方资源清单是否匹配，下载并验证官方 SDK，准备独立可复用环境。原始安装不被改写；Content 和 Saved/Resources 使用目录联接共享大型资源，Saved 和 SDK 登录数据独立保留。准备过程支持取消和复用已验证文件，采集前也会检查准备状态。
+
+目前通过模拟安装目录覆盖了版本检查、资源共享、取消和 SDK 更新时保留登录数据；尚未在真实 WeGame 账号中完成登录采集验收。
+
+## 数据与更新
+
+正式版数据位于 `%LOCALAPPDATA%/WwBoxData/`，Debug 位于 `%LOCALAPPDATA%/WwBoxData-dev/`，两者独立。首次启动自动迁移对应的 `%USERPROFILE%/WwBox/` 或 `WwBox-dev/`；目标目录已有的同名文件不会被覆盖，冲突的旧文件保留在原处。迁移完成后不会重复导入旧数据。Debug 的 `WUWA_TAURI_DATA_DIR` 覆盖路径继续用于隔离测试，不触发迁移：
+
+- `settings.json`：游戏路径、资源档位、语言、主题和缩放。
+- `accounts/<UID>.json`：每个 UID 最新快照，读回验证后原子替换。
+- `diagnostics/`：采集日志和原始诊断文件；最多保留 5 个会话、1 GiB，始终保留最新会话。
+- `TauriWebView2/`：WebView2 数据。
+- `WeGame/`：独立游戏环境与 SDK 下载缓存。
+- `frontend/`：已验证的前端版本和选择状态。
+- `updates/`：原生及前端更新下载缓存。
+
+EXE 自带离线可用的页面。字体从库洛 CDN 加载，加载期间或失败时使用系统字体。前端资源和安装包分别通过 wwbox-ui、wwbox-setup npm 包分发，下载后校验 整个 tgz 的 npm integrity；仅简体中文使用 npmmirror，其余语言使用 npm 官方源。GitHub Release 保留桌面安装包下载。版本和能力协商阻止不兼容前端被应用；资源更新不要求重新安装 EXE。正式版启动时比较内置与已下载的兼容 UI，选用较新版本，相同版本优先内置 UI。Release 支持在线更新，原生更新在应用内下载 setup 并交给安装器升级；Debug 支持线上检查和下载，但每次启动优先使用本次构建内置 UI；发布配置见 [构建与发布](releasing.md)。
+
+发送到网页通过 Rust 回环 HTTP 服务完成，验证 Origin、Host、密钥及接收确认。用户在网页确认导入后保存档案，也可手动另存 JSON。网页目标为 `https://ww.songe.li/achievements`。
+
+## 数据校验与开发对照
+
+采集校验已验证运行时的 SHA-256、对象结构、UID、两次快照及采集前后资源指纹。资源指纹不是固定资源版本白名单，正常更新资源不会单凭指纹变化被拒绝。运行时或布局变化仍需重新适配。
+
+导出保存 v3 原始账号进度，包括未知新 ID；网页合并图鉴、文本、分类及排除规则。更新网页目录后可以重新解析已有档案，不必重新采集。
+
+验证命令见 [开发指南](development.md)，离线采集记录重放见 [采集库说明](rust-probe/README.md)。官方 SD 客户端此前已完成真实采集对照；更新流程有兼容性、前端回退、下载包完整性及 Debug 隔离测试，仍需在正式 Release 发布后完成真实网络升级验收。

@@ -1,19 +1,68 @@
 # 构建与发布
 
-远程仓库为 `https://github.com/wuwa-kit/achievement`。
+仓库：`https://github.com/lisonge/WwBox`。前端资源、原生 EXE 和展示页分别发布，不要求同步升级。
 
-- `deloy` 在推送 `main` 时构建网站，也可从 `main` 手动运行。工作流上传 `website` artifact。
-- `release` 在推送桌面版本标签时构建 Windows x64 Full 版和 Lite 版，从 `achievement-export/CHANGELOG.md` 提取版本说明。Actions artifact 和 GitHub Release 中的文件名带版本标签，例如 `WuwaAchievementExport-Full-v0.1.4.exe` 和 `WuwaAchievementExport-Lite-v0.1.4.exe`。也可选择标签手动运行。带后缀的版本标记为预发布。缺少对应更新日志时停止发布。
+## 前端资源更新
 
-配置 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID` 后，工作流会部署到已有的 Cloudflare Pages 项目 `wuwa-achievement-export`。缺少凭据时仍构建网站和上传 artifact。
+UI 更新不提供更新日志，资源就绪后仅提示刷新界面。UI 仅发布 npm 包，不创建 GitHub Release。
 
-CI 不读取或上传本机 `fixtures/local/` 和账号导出数据。
+在 GitHub Actions 中手动运行 `release-ui.yml`，无需创建 UI 标签。发布准备阶段通过 `Date.now()` 生成一次 `0.1.<Unix 毫秒时间戳>` 版本，固定前缀与 setup 版本无关。该版本通过 `UI_VERSION` 传给构建，并统一写入界面、ui.json、version.txt、更新清单和 wwbox-ui 包版本；发布步骤复用该值。工作流重新运行会生成新时间戳。`config/ui-release.json` 仅保存协议版本和所需能力。
 
+客户端启动时检查并下载兼容的资源包；用户可点击应用更新，空闲时刷新界面，或在下次启动加载。客户端下载 registry 元数据中的 `dist.tarball`，校验整个 tgz 的 SHA-512 integrity 后解包使用。正式版每次启动在内置 UI 与已记录的兼容可用 UI 中选择较新版本，相同版本优先内置 UI；启动失败的待用版本不参与选择。新界面报告就绪后成为当前版本；未能就绪的候选在下次启动回退。启动时 30 秒仍未就绪也会尝试恢复。可以通过界面的恢复按钮或 `EXE --reset-ui` 回到上个可用版本，最终回退到 EXE 内置页面。缺少所需能力时提示升级客户端，不替换当前 UI。
 
-发布前用英文更新 [桌面更新日志](../achievement-export/CHANGELOG.md)，提交后推送对应版本标签。发布脚本会把更新日志底部的 `Lite edition requirements` 段落追加到每次发布说明的末尾。
+协议主版本由 `config/ui-release.json` 与 Rust 协议定义对齐，能力表由 Rust `updates::capabilities` 提供。前端元数据的 `requiredCapabilities` 使用最低能力版本，只有使用了新原生功能才需要提高要求。
 
-两个 EXE 均嵌入 React `/desktop` 界面和本地字体，均需 Microsoft Edge WebView2 Runtime。Full 版内置 .NET，Lite 版使用系统已安装的 .NET 10 Desktop Runtime（x64）。release 工作流使用 mise 安装固定版本的构建工具。
+## 原生更新
 
-桌面更新与两个 EXE 一起发布 `update.json`，包含相同的版本标签、更新说明和各发行版的文件名、字节数、SHA-256。支持应用内升级的客户端通过 GitHub 最新稳定版附件检测更新。首次切换到支持更新的发行版需要手动下载。点「重启」后使用当前 EXE 目录中的新版文件，旧 EXE 保留，可手动启动回退。
+原生发布必须提供 `release-notes/vX.Y.Z.json`，也可通过 `RELEASE_NOTES_FILE` 指定。JSON 必须包含 `zh-CN`、`zh-TW`、`en`、`ja`、`ko`、`de`、`es`、`fr`、`pt`、`th` 十种语言的非空更新说明；缺少语言时打包失败。完整日志写入更新清单，GitHub Release 仅展示简体中文和英文，使用折叠块，中文默认展开、英文默认折叠。客户端读取后按当前应用语言显示，切换语言不重新检查或下载。
 
-v0.1.3 的更新器只接受旧的标准版文件名。该版本的用户需要从 GitHub Release 手动下载采用 `-Full` 命名的新版本，此后可继续使用应用内更新。
+```json
+{
+  "zh-CN": "优化更新弹窗\n修复下载进度显示",
+  "en": "Improve the update dialog\nFix download progress display",
+  "zh-TW": "改善更新視窗",
+  "ja": "更新ダイアログを改善",
+  "ko": "업데이트 대화상자 개선",
+  "de": "Update-Dialog verbessert",
+  "es": "Mejora del diálogo de actualización",
+  "fr": "Amélioration de la fenêtre de mise à jour",
+  "pt": "Melhoria da janela de atualização",
+  "th": "ปรับปรุงหน้าต่างอัปเดต"
+}
+```
+
+推送 `vX.Y.Z` 标签触发 `release-setup.yml`。单个 `windows-latest` job 依次构建内置 UI、运行 Rust 测试、构建 EXE 和 NSIS setup，并发布，无需跨 job 传递 UI artifact。两个发布工作流共用 `scripts/desktop/release.ts`，由 `prepare` 为 setup 校验标签、为 UI 生成时间戳，并准备版本配置，`publish` 发布 npm 包，并仅为桌面端创建 GitHub Release。
+
+版本 Release 提供 `WwBox_X.Y.Z_x64-setup.exe`，首次安装与原生更新共用这个安装包；`wwbox-setup@X.Y.Z` npm 包提供同一个安装程序和更新清单，包含版本、更新说明及 `installer: "nsis"`。setup 使用 `downloadBootstrapper`，仅在缺少 WebView2 时联网下载并安装运行时。安装和卸载程序使用项目图标，支持简体中文、繁体中文、英文、日文、韩文、德文、西班牙文、法文、葡萄牙文和泰文；不显示语言选择弹窗，自动跟随系统语言，不支持的系统语言使用英文。
+
+正式客户端在应用内检查更新、下载 setup 并显示进度，支持取消和重试。下载完成后校验整个 tgz 的 npm integrity 并解包；用户确认重启且无采集任务时启动 NSIS 的 `/P /UPDATE /R` 升级模式并退出。安装目录使用当前 EXE 所在目录，安装器更新程序和卸载信息，保留快捷方式，成功后重新启动应用。启动安装器失败时保留当前窗口；后续安装错误由安装器处理，不再使用裸 EXE 替换及 `.update-old` 回滚。下载完成不代表安装完成。
+
+Debug 使用 `%LOCALAPPDATA%/WwBoxData-dev/`，支持检查和下载线上更新，保留与 Release 相同的整包 integrity 校验，无需配置更新签名密钥。每次启动仍优先使用本次编译内置的界面，不自动加载之前下载的界面资源。所选 registry 尚未提供 `wwbox-setup/latest` 时，手动检查会提示清单不存在；验证发现更新需要线上版本高于本地版本。原生更新会运行正式安装包，测试检测无需执行安装。
+
+当前稳定通道仅接受 `X.Y.Z` 正式版本标签。前端与原生使用各自版本号；GitHub latest 指向原生正式版，UI 发布不创建 GitHub Release。WwBox 使用独立的数据目录和网页存储，不提供旧应用的自动升级与数据迁移。
+
+## npm 分发与 OIDC
+
+两个 npm 包独立发布：`wwbox-ui` 手动触发并生成 `0.1.<Unix 毫秒时间戳>`，`wwbox-setup` 对应 `vX.Y.Z`；客户端按 SemVer 比较版本，不使用整数更新编号。
+
+仅应用语言为简体中文（`zh-CN`）时使用 `https://registry.npmmirror.com`，繁体中文及其他语言使用 `https://registry.npmjs.org`。每次检查按当前持久化语言选择源，从 `/<包名>/latest` 获取完整元数据；下载使用该元数据的 `dist.tarball`，不发起 HEAD 请求；从 GET 响应读取下载总大小，有 Content-Length 时显示百分比，没有时仅显示已下载大小。镜像尚未同步时可能暂时看不到新版。
+
+产物在 `artifacts/release/<frontend|native>/package/` 生成，不修改根 package.json。包根仅放包元数据，发布文件全部放在 `dist/`：UI 的 index.html/assets 等或安装包 setup.exe，以及 manifest.json。pnpm 打包后路径为 `package/dist/...`。更新清单为可读 JSON，使用 schemaVersion 2，同时写入 package.json 的 `updateManifest` 和 dist/manifest.json；清单直接包含版本、能力要求、安装器类型和原生十语言日志，不包含 kind、files、size、payload 或 signature。客户端按 npm 包名区分 UI 和 setup，读取元数据并展示日志，用户确认后才下载安装包；下载完成后校验整个 tgz 的 npm integrity，再解包使用。
+
+在 npm 网站分别为两个包配置 Trusted Publisher：GitHub 用户 `lisonge`、仓库 `WwBox`，UI 工作流为 `release-ui.yml`，setup 工作流为 `release-setup.yml`，允许直接 publish。两个工作流均使用 GitHub-hosted runner 并授予 `id-token: write`，不需要长期 NPM_TOKEN。发布包的 repository.url 指向同一 GitHub 仓库。新包需要先完成 npm 侧包初始化和可信发布设置，代码改动不会自动创建这些授权。
+
+发布前可运行 `mise exec -- pnpm exec node --test scripts/desktop/*.test.ts` 验证打包，然后运行 `mise exec -- cargo test --manifest-path src-tauri/Cargo.toml real_pnpm_packages_install -- --ignored` 验证 Rust 客户端读取实际 pnpm 产物。
+
+## 展示页与原网站
+
+网页、桌面安装包与前端更新包统一使用 `dist/`。展示模式通过 `/achievements/export?showcase=1` 访问同一份产物，模拟流程不会启动游戏或访问本机文件。
+
+原成就档案网站仍由 `deploy-website.yml` 构建部署，可手动运行。CI 不读取或上传本机采集样本、账号档案或诊断数据。两个发布工作流仅在推送对应版本标签时触发，不提供手动运行入口。
+
+安装器使用 Tauri/NSIS 内置翻译，泰语的 Tauri 专用文案由 `src-tauri/languages/Thai.nsh` 补充，通过 `customLanguageFiles` 注册。升级 Tauri 时核对补充文件中的键与上游 English.nsh 一致，保留 NSIS 变量与模板占位符。setup 的语言选择独立于应用内偏好。
+
+安装程序默认将程序文件安装到 `%LOCALAPPDATA%/WwBox/`，正式用户数据位于 `%USERPROFILE%/WwBox/`。卸载时仅在勾选删除用户数据且不是升级操作时清理正式数据；Debug 数据不受影响。清理目录联接时只删除联接本身，不遍历其目标。旧版混放在安装目录中的数据不自动迁移或清理。
+
+安装与卸载向导、Windows 已安装应用列表、开始菜单和桌面快捷方式在中文系统上显示“呜呜工具箱”，其他系统显示“WwBox”；名称在安装或升级时确定，不读取应用内语言偏好。内部产品名、卸载注册表键、目录名和 `li.songe.wwbox` 标识保持稳定，发布者为 `lisonge`。
+
+旧版客户端使用带签名的清单格式，不能读取当前可读 JSON 清单；切换时需从 GitHub Release 手动安装新版客户端，并为两个 npm 包发布新版本。

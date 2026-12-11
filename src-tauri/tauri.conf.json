@@ -1,0 +1,66 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "WwBox",
+  "version": "0.2.0",
+  "identifier": "li.songe.wwbox",
+  "build": {
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "capabilities": [
+        {
+          "identifier": "desktop",
+          "windows": [
+            "main"
+          ],
+          "permissions": [
+            "core:event:allow-listen",
+            "core:event:allow-unlisten"
+          ]
+        }
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "publisher": "lisonge",
+    "icon": [
+      "icons/app-icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installerIcon": "icons/app-icon.ico",
+        "uninstallerIcon": "icons/app-icon.ico",
+        "languages": [
+          "English",
+          "SimpChinese",
+          "TradChinese",
+          "Japanese",
+          "Korean",
+          "German",
+          "Spanish",
+          "French",
+          "Portuguese",
+          "Thai"
+        ],
+        "displayLanguageSelector": false,
+        "customLanguageFiles": {
+          "Thai": "languages/Thai.nsh",
+          "SimpChinese": "languages/SimpChinese.nsh",
+          "TradChinese": "languages/TradChinese.nsh"
+        },
+        "installMode": "currentUser",
+        "installerHooks": "windows/installer-hooks.nsh"
+      }
+    },
+    "targets": [
+      "nsis"
+    ]
+  }
+}

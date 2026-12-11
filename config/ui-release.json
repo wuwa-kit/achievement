@@ -1,0 +1,7 @@
+{
+  "protocolMajor": 3,
+  "requiredCapabilities": {
+    "achievement.capture": 1,
+    "achievement.archives": 1
+  }
+}

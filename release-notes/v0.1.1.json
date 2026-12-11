@@ -1,0 +1,12 @@
+{
+  "zh-CN": "更新清单改为可读 JSON，简化更新流程并移除签名密钥配置；下载仍校验 npm integrity 和文件哈希。旧版客户端请手动安装此版本。",
+  "zh-TW": "更新清單改為可讀 JSON，簡化更新流程並移除簽名金鑰設定；下載仍驗證 npm integrity 與檔案雜湊。舊版用戶端請手動安裝此版本。",
+  "en": "Use readable JSON update manifests and simplify updates by removing signing key configuration. Downloads still verify npm integrity and file hashes. Users of older clients should install this version manually.",
+  "ja": "更新マニフェストを読みやすい JSON に変更し、署名鍵の設定を削除して更新処理を簡素化しました。ダウンロード時の npm integrity とファイルハッシュの検証は継続します。旧クライアントでは、このバージョンを手動でインストールしてください。",
+  "ko": "업데이트 매니페스트를 읽기 쉬운 JSON으로 변경하고 서명 키 설정을 제거하여 업데이트 과정을 간소화했습니다. 다운로드 시 npm integrity와 파일 해시는 계속 검증합니다. 이전 클라이언트 사용자는 이 버전을 수동으로 설치해 주세요.",
+  "de": "Update-Manifeste verwenden lesbares JSON. Die Signaturschlüssel-Konfiguration entfällt und der Update-Ablauf wird vereinfacht. Downloads prüfen weiterhin npm integrity und Datei-Hashes. Bei älteren Clients bitte diese Version manuell installieren.",
+  "es": "Los manifiestos de actualización usan JSON legible y se elimina la configuración de claves de firma para simplificar las actualizaciones. Las descargas siguen verificando npm integrity y los hashes de los archivos. Los usuarios de clientes anteriores deben instalar esta versión manualmente.",
+  "fr": "Les manifestes de mise à jour utilisent un JSON lisible. La configuration des clés de signature est supprimée pour simplifier les mises à jour. Les téléchargements vérifient toujours npm integrity et les empreintes des fichiers. Les utilisateurs des anciens clients doivent installer cette version manuellement.",
+  "pt": "Os manifestos de atualização usam JSON legível, e a configuração de chaves de assinatura foi removida para simplificar as atualizações. Os downloads continuam verificando npm integrity e os hashes dos arquivos. Usuários de clientes antigos devem instalar esta versão manualmente.",
+  "th": "เปลี่ยนรายการอัปเดตเป็น JSON ที่อ่านได้และลดความซับซ้อนของการอัปเดตโดยนำการตั้งค่าคีย์ลายเซ็นออก การดาวน์โหลดยังคงตรวจสอบ npm integrity และแฮชของไฟล์ ผู้ใช้ไคลเอนต์รุ่นเก่าควรติดตั้งเวอร์ชันนี้ด้วยตนเอง"
+}

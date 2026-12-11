@@ -1,0 +1,86 @@
+import { uiVersion } from './ui-version.ts'
+import { spawnSync } from 'node:child_process'
+import { appendFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+
+export function releaseConfig(kind: string | undefined, env = process.env, now = Date.now()) {
+  if (kind !== 'native' && kind !== 'frontend') throw new Error('Expected frontend or native')
+  let tag = ''
+  let version: string
+  if (kind === 'frontend') {
+    if (env.GITHUB_EVENT_NAME !== 'workflow_dispatch')
+      throw new Error('UI releases require workflow_dispatch')
+    version = env.UI_VERSION ?? uiVersion(now)
+  } else {
+    tag = env.GITHUB_REF_NAME ?? ''
+    const match = /^v(\d+\.\d+\.\d+)$/.exec(tag)
+    if (env.GITHUB_REF_TYPE !== 'tag' || !match) throw new Error('Select a stable vX.Y.Z tag')
+    version = match[1]!
+  }
+  return {
+    kind,
+    tag,
+    version,
+    packageName: kind === 'native' ? 'wwbox-setup' : 'wwbox-ui',
+    directory: join('artifacts', 'release', kind),
+    asset: `WwBox_${version}_x64-setup.exe`,
+  }
+}
+
+function runCommand(command: string, args: string[]) {
+  if (command === 'pnpm' && !process.env.npm_execpath)
+    throw new Error('Run release publishing with pnpm exec node')
+  const pnpmPath = process.env.npm_execpath ?? ''
+  const pnpmIsScript = /\.[cm]?js$/.test(pnpmPath)
+  const executable = command === 'pnpm' ? (pnpmIsScript ? process.execPath : pnpmPath) : command
+  const commandArgs = command === 'pnpm' && pnpmIsScript ? [pnpmPath, ...args] : args
+  const result = spawnSync(executable, commandArgs, { stdio: 'inherit' })
+  if (result.error) throw result.error
+  return result.status === 0
+}
+
+export function publishRelease(config: ReturnType<typeof releaseConfig>, run = runCommand) {
+  function required(command: string, args: string[]) {
+    if (!run(command, args)) throw new Error(command + ' publish failed')
+  }
+  required('pnpm', [
+    'publish',
+    join(config.directory, 'package'),
+    '--access',
+    'public',
+    '--registry',
+    'https://registry.npmjs.org',
+    '--provenance',
+    '--no-git-checks',
+  ])
+  if (config.kind === 'native') {
+    required('gh', [
+      'release',
+      'create',
+      config.tag,
+      join(config.directory, config.asset),
+      '--verify-tag',
+      '--latest',
+      '--notes-file',
+      join(config.directory, 'release-notes.md'),
+    ])
+  }
+}
+
+if (import.meta.main) {
+  const [action, kind] = process.argv.slice(2)
+  const config = releaseConfig(kind)
+  if (action === 'prepare') {
+    if (!process.env.GITHUB_ENV) throw new Error('Missing GITHUB_ENV')
+    await appendFile(
+      process.env.GITHUB_ENV,
+      `RELEASE_VERSION=${config.version}\nRELEASE_TAG=${config.tag}\nUI_VERSION=${config.kind === 'frontend' ? config.version : uiVersion()}\n`,
+    )
+    if (config.kind === 'native')
+      await writeFile('release-config.json', JSON.stringify({ version: config.version }))
+  } else if (action === 'publish') {
+    publishRelease(config)
+  } else {
+    throw new Error('Expected prepare or publish')
+  }
+}

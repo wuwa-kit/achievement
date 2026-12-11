@@ -1,0 +1,31 @@
+# Wuthering Waves · WwBox
+
+<div align="center">
+  <img src="../src/assets/brand/app-icon-source.png" width="33.33%" alt="WwBox">
+</div>
+
+[简体中文](../README.md) | [繁體中文](README-zh-TW.md) | [English](README-en.md) | [日本語](README-ja.md) | [한국어](README-ko.md) | Deutsch | [Español](README-es.md) | [Français](README-fr.md) | [Português](README-pt.md) | [ไทย](README-th.md)
+
+---
+
+[Online nutzen](https://ww.songe.li) | [Videoanleitung (Chinesisch)](https://www.bilibili.com/video/BV1p8sW6TEPJ/)<br>
+Download: [GitHub Release](https://github.com/lisonge/WwBox/releases/latest)
+
+## Funktionen
+
+- Unterstützt helle und dunkle Designs sowie 10 Sprachen
+- Liest den Speicher des Spielprozesses aus, um den Erfolgsfortschritt zu erfassen, und bietet Suche, Filter sowie Statistiken zum Abschlussfortschritt und zu Astrite-Belohnungen.
+- Weitere Funktionen sind in Entwicklung
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img width="2385" height="1578" src="https://e.gkd.li/9efde247-c0ce-4a8f-bf19-b5406dc47b91" /></td>
+    <td width="50%"><img width="2385" height="1578" src="https://e.gkd.li/fbe0e28b-278c-48ad-8853-8bb3c50579c5" /></td>
+  </tr>
+</table>
+
+## Lizenz
+
+[MIT](../LICENSE)

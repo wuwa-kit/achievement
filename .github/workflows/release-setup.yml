@@ -1,0 +1,39 @@
+name: release-setup
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  id-token: write
+concurrency:
+  group: release-setup
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: windows-latest
+    env:
+      MISE_ENABLE_TOOLS: node,pnpm,rust
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - run: mise exec -- pnpm install --frozen-lockfile
+      - run: mise exec -- pnpm exec node --test scripts/desktop/*.test.ts
+      - name: Validate release configuration
+        run: mise exec -- node scripts/desktop/release.ts prepare native
+      - run: mise exec -- pnpm build:ui
+      - run: mise exec -- pnpm test:tauri
+      - run: mise exec -- cargo test --manifest-path src-tauri/Cargo.toml real_pnpm_packages_install -- --ignored
+      - run: mise exec -- pnpm check:bindings
+      - run: mise exec -- cargo test --locked --manifest-path crates/protocol/Cargo.toml
+      - run: mise exec -- cargo test --manifest-path crates/rust-probe/Cargo.toml
+      - run: mise exec -- cargo test --manifest-path crates/transfer/Cargo.toml
+      - run: mise exec -- pnpm exec tauri build --config release-config.json
+      - name: Package setup update
+        run: mise exec -- node scripts/desktop/package-release.ts native
+      - name: Publish npm setup and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: mise exec -- pnpm exec node scripts/desktop/release.ts publish native

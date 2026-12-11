@@ -1,0 +1,48 @@
+import { expect, test } from '@playwright/test'
+import catalogMetadata from '#src/data/catalog-resource.json' with { type: 'json' }
+
+test('web routes preload after the first page commits without initializing unopened features', async ({
+  page,
+}) => {
+  const requested: string[] = []
+  page.on('request', (request) => requested.push(new URL(request.url()).pathname))
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/src/app/HomePage.tsx', async (route) => {
+    await gate
+    await route.continue()
+  })
+  const homeRequest = page.waitForRequest('**/src/app/HomePage.tsx')
+  try {
+    await page.goto('/#handoff=invalid', { waitUntil: 'commit' })
+    await homeRequest
+    expect(requested).not.toContain('/src/app/SettingsPage.tsx')
+    expect(requested).not.toContain('/src/app/AchievementsPage.tsx')
+  } finally {
+    release()
+  }
+  await expect(page.getByTestId('toolbox-home')).toBeVisible()
+  for (const module of ['SettingsPage', 'ViewerRoute', 'AchievementsPage', 'NotFound'])
+    await expect.poll(() => requested.includes(`/src/app/${module}.tsx`)).toBe(true)
+  // Wait for the viewer store itself to evaluate, including its former URL side effect.
+  await page.evaluate(async (path) => {
+    await import(path)
+  }, '/src/stores/achievements/viewer.ts')
+  await expect(page).toHaveURL('/#handoff=invalid')
+  expect(requested).not.toContain(catalogMetadata.url)
+  expect(requested).not.toContain('/src/platform/browser-host.ts')
+  expect(
+    await page.evaluate(async () => (await indexedDB.databases()).map((db) => db.name)),
+  ).not.toContain('wwbox-achievements')
+  await page.getByTestId('app-nav-settings').click()
+  await expect(page.getByTestId('settings-page')).toBeVisible()
+  await expect(page.locator('.app-route')).toHaveCSS('animation-name', 'app-route-enter')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.getByTestId('app-nav-home').click()
+  await expect(page.locator('.app-route')).toHaveCSS('animation-name', 'none')
+  await page.goto('/achievements#handoff=invalid')
+  await expect(page.locator('.w-message[data-type=error]')).toContainText('接收链接无效')
+  await expect(page).toHaveURL('/achievements')
+})

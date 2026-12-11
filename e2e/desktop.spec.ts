@@ -1,0 +1,750 @@
+import {
+  selectValue,
+  openCapture,
+  revealToolbarActions,
+  openGameSettings,
+} from './select-helpers.ts'
+import { expect, test } from '@playwright/test'
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() =>
+    sessionStorage.setItem(
+      'wuwa-desktop-preview-settings',
+      JSON.stringify({ gamePath: 'C:/Preview/Game.exe', language: 'zh-CN' }),
+    ),
+  )
+})
+
+test('browser route redirects to achievements and preferences remain available', async ({
+  page,
+}) => {
+  await page.goto('/achievements/export')
+  await expect(page).toHaveURL('/achievements')
+  await expect(page.getByTestId('capture-open')).toHaveCount(0)
+  await selectValue(page, page.locator('.w-language-switch'), 'en')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+})
+
+test('browser mock shows installed resource indicators', async ({ page }) => {
+  await page.setViewportSize({ width: 680, height: 560 })
+  await page.goto('/settings?mock=1')
+  await openGameSettings(page)
+  const quality = page.getByTestId('resource-quality')
+  await expect(quality).toHaveText('自动（高清）')
+  await quality.click()
+  const menu = page.locator('.w-select-popover:popover-open')
+  await expect(menu.getByTestId('local-resource-icon')).toHaveCount(2)
+  await menu.locator('[data-value="hd"]').getByTestId('local-resource-icon').hover()
+  await expect(page.locator('.w-tooltip')).toHaveText('已检测到本地资源')
+  await expect(menu.locator('[data-value="sd"]')).toBeVisible()
+})
+
+test('desktop zoom follows host changes and remains visible across adjustments', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 580, height: 480 })
+  await page.addInitScript(() => {
+    let receive: (event: { data: unknown }) => void
+    let zoom = 110
+    Object.defineProperty(window, '__WUWA_TEST_HOST__', {
+      configurable: true,
+      value: {
+        webview: {
+          addEventListener: (_: string, callback: typeof receive) => {
+            receive = callback
+          },
+          postMessage: ({
+            id,
+            method,
+            params,
+          }: {
+            id: string
+            method: string
+            params?: { direction: string }
+          }) => {
+            let result: unknown = null
+            if (method === 'settings.get') result = { gamePath: '', language: 'zh-CN' }
+            if (method === 'state.get') result = { stage: 'ready', busy: false }
+            if (method === 'zoom.get') result = zoom
+            if (method === 'zoom.adjust') {
+              zoom =
+                params?.direction === 'reset' ? 100 : zoom + (params?.direction === 'in' ? 25 : -25)
+              result = zoom
+            }
+            queueMicrotask(() => receive({ data: { id, result } }))
+          },
+        },
+      },
+    })
+    window.addEventListener('test-host-zoom', () => {
+      zoom = 150
+      receive({ data: { event: 'zoom', data: zoom } })
+    })
+  })
+  await page.goto('/settings')
+  const panel = page.getByTestId('desktop-zoom')
+  await expect(panel).toContainText('110%')
+  await page.evaluate(() => window.dispatchEvent(new Event('test-host-zoom')))
+  await expect(panel).toContainText('150%')
+  await page.getByTestId('zoom-in').click()
+  await expect(panel).toContainText('175%')
+  await page.getByTestId('zoom-out').click()
+  await expect(panel).toContainText('150%')
+  const reset = panel.getByTestId('zoom-value')
+  await reset.hover()
+  await reset.click()
+  await expect(panel).toContainText('100%')
+})
+
+test('desktop bridge preserves progress while switching language and supports cancellation', async ({
+  page,
+}) => {
+  test.slow()
+  await page.addInitScript(() => {
+    let listener: (event: { data: unknown }) => void
+    let settings = {
+      gamePath: 'C:/Game/Wuthering Waves.exe',
+      quality: 'auto',
+      language: 'zh-CN',
+    }
+    let state = { stage: 'ready', busy: false, error: null }
+    window.addEventListener('test-collection-state', (event) => {
+      state = { ...state, ...(event as CustomEvent<Partial<typeof state>>).detail }
+      listener({ data: { event: 'state', data: state } })
+    })
+    Object.defineProperty(window, '__WUWA_TEST_HOST__', {
+      configurable: true,
+      value: {
+        webview: {
+          addEventListener: (_: string, callback: typeof listener) => {
+            listener = callback
+          },
+          postMessage: (message: { id: string; method: string; params: typeof settings }) => {
+            let result: unknown = null
+            if (message.method === 'game.quality')
+              result = message.params.gamePath.startsWith('D:')
+                ? null
+                : { selected: 'hd', localTiers: ['hd', 'uhd'] }
+            if (message.method === 'game.detect') result = 'D:/Games/Wuthering Waves.exe'
+            if (message.method === 'game.choose') result = 'E:/Game/Wuthering Waves.exe'
+            if (message.method === 'settings.get') result = settings
+            if (message.method === 'state.get') result = state
+            if (message.method === 'settings.save')
+              result = settings = { ...settings, ...message.params }
+            if (message.method === 'export.start') {
+              if (settings.gamePath.startsWith('D:') && (settings.quality ?? 'auto') === 'auto')
+                result = 'qualityRequired'
+              else state = { ...state, stage: 'starting', busy: true }
+            }
+            if (message.method === 'export.cancel')
+              state = { ...state, stage: 'cancelled', busy: false }
+            if (message.method === 'collection.exportLogs')
+              result = localStorage.getItem('save-logs-result') === 'saved'
+            if (message.method.startsWith('collection.'))
+              localStorage.setItem('collection-diagnostic-action', message.method)
+            queueMicrotask(() => {
+              listener({ data: { id: message.id, result } })
+              listener({ data: { event: 'state', data: state } })
+            })
+          },
+        },
+      },
+    })
+  })
+  await page.goto('/settings')
+  const pathInput = page.getByTestId('游戏路径')
+  const logsButton = page.getByTestId('desktop-export-logs')
+  await logsButton.click()
+  await expect(logsButton).toBeEnabled()
+  await expect(page.locator('.w-message')).toHaveCount(0)
+  await page.evaluate(() => localStorage.setItem('save-logs-result', 'saved'))
+  await logsButton.click()
+  await expect(page.locator('.w-message[data-type="success"]')).toHaveText('日志已保存')
+  await page.locator('.w-message-close').click()
+  await page.mouse.move(0, 0)
+  await openGameSettings(page)
+  await expect(pathInput).toHaveAttribute('placeholder', '请选择 Wuthering Waves.exe')
+  const detect = page.getByTestId('自动检测游戏路径')
+  await page.keyboard.press('Tab')
+  await detect.focus()
+  await expect(detect).toHaveText('')
+  await expect(page.locator('.w-tooltip')).toHaveText('自动检测游戏路径')
+  await detect.press('Escape')
+  await expect(page.locator('.w-tooltip')).toHaveCount(0)
+  await expect(page.getByTestId('game-settings-card')).toBeVisible()
+  await openGameSettings(page)
+  await detect.click()
+  await expect(pathInput).toHaveValue('D:/Games/Wuthering Waves.exe')
+  const quality = page.getByTestId('resource-quality')
+  await expect(quality).toHaveText('自动（未识别）')
+  await openCapture(page)
+  await page.getByTestId('开始采集').click()
+  await expect(page.locator('.w-message')).toContainText('无法识别资源档位，请选择已安装的档位')
+  await expect(page.getByTestId('capture-dialog')).toBeVisible()
+  await quality.click()
+  await page.locator('[popover]:popover-open [data-value="sd"]').click()
+  await page.getByTestId('command-confirm-accept').click()
+  await expect(quality).toHaveText('标清')
+  await page.getByTestId('close-capture').click()
+  await expect(page.getByTestId('capture-dialog')).toHaveCount(0)
+  await openCapture(page)
+  await page.getByTestId('开始采集').click()
+  await page.locator('.desktop-export-toggle[data-running="true"]').click()
+  await revealToolbarActions(page)
+  await openGameSettings(page)
+  await selectValue(page, quality, 'auto')
+  await page.getByTestId('打开系统文件选择器').click()
+  await expect(pathInput).toHaveValue('E:/Game/Wuthering Waves.exe')
+  await expect(quality).toHaveText('自动（高清）')
+  await quality.click()
+  const menu = page.locator('.w-select-popover:popover-open')
+  await expect(menu.getByTestId('local-resource-icon')).toHaveCount(2)
+  await menu.locator('[data-value="hd"]').getByTestId('local-resource-icon').hover()
+  await expect(page.locator('.w-tooltip')).toHaveText('已检测到本地资源')
+  await menu.locator('[data-value="uhd"]').click()
+  await expect(quality.getByTestId('local-resource-icon')).toHaveCount(0)
+  await expect(quality).toHaveText('超高清')
+  await openCapture(page)
+  await page.getByTestId('开始采集').click()
+  const stage = page.locator('.desktop-stage')
+  const body = page.locator('.desktop-description')
+  const emitStage = (stage: string, busy: boolean) =>
+    page.evaluate(
+      (detail) => window.dispatchEvent(new CustomEvent('test-collection-state', { detail })),
+      { stage, busy },
+    )
+  await expect(stage).toHaveText('正在启动鸣潮')
+  const spinner = stage.locator('[data-icon="loader-circle"]')
+  await expect(spinner).toBeVisible()
+  await expect(body).toHaveText('已启动游戏进程，正在等待游戏窗口出现，请稍候')
+  await emitStage('login', true)
+  await expect(stage).toHaveText('等待登录')
+  await expect(page.getByText('请登录并进入游戏，成就同步后会自动开始采集')).toBeVisible()
+  await expect(page.getByTestId('停止采集')).toBeEnabled()
+  await expect(page.locator('.desktop-export-toggle svg')).toHaveAttribute('data-icon', 'stop')
+  await revealToolbarActions(page)
+  await openGameSettings(page)
+  await expect(page.getByTestId('游戏路径')).toBeDisabled()
+  await expect(logsButton).toBeDisabled()
+  await selectValue(page, page.locator('.w-language-switch'), 'en')
+  await openCapture(page)
+  await expect(body).toHaveText(
+    'Sign in and enter the game. Capture starts automatically once achievements sync',
+  )
+  await page.getByTestId('Stop capture').click()
+  await expect(
+    page.getByText('Capture stopped. Exit Wuthering Waves before starting another capture'),
+  ).toBeVisible()
+  await expect(page.getByTestId('Start capture')).toBeEnabled()
+  await expect(spinner).toHaveCount(0)
+
+  await page.locator('.w-message-close').click()
+  await expect(page.locator('.w-message')).toHaveCount(0)
+  await page.getByTestId('Start capture').click()
+  await emitStage('login', true)
+  await expect(stage).toHaveText('Waiting for sign-in')
+  await emitStage('gameExited', false)
+  const notice = page.getByTestId('collection-notice')
+  await expect(notice).toContainText('Wuthering Waves has closed')
+  await expect(notice).toContainText('Select “Start capture” to try again')
+  await expect(notice).toContainText('If the game restarted automatically, exit it first')
+  await expect(page.getByTestId('Start capture')).toBeDisabled()
+  await notice.getByText('Got it', { exact: true }).click()
+  await expect(notice).toHaveCount(0)
+
+  await page.getByTestId('Start capture').click()
+  await expect(stage).toHaveText('Starting Wuthering Waves')
+  await emitStage('reading', true)
+  await expect(stage).toHaveText('Capturing achievements')
+  await emitStage('closing', true)
+  await expect(stage).toHaveText('Closing Wuthering Waves')
+  await expect(body).toContainText('Achievements read')
+  await expect(page.getByTestId('Stop capture')).toBeDisabled()
+  await emitStage('closeFailed', false)
+  await expect(notice).toContainText(
+    'Close Wuthering Waves manually and retry; the existing archive is unchanged',
+  )
+  await expect(page.locator('.w-message')).toHaveCount(0)
+  await notice.getByText('Got it', { exact: true }).click()
+  await expect(page.getByTestId('Start capture')).toBeEnabled()
+
+  await page.getByTestId('Start capture').click()
+  await emitStage('reading', true)
+  const failed = {
+    stage: 'failed',
+    busy: false,
+    collectionDiagnostic: {
+      id: 'capture-fixture',
+      code: 'fieldMissing',
+      phase: 'model',
+      field: 'AchievementMap',
+      attempts: null,
+      nativeErrorCode: null,
+      directory: 'C:/Game/artifacts/capture-fixture',
+      detail: 'Missing Mono field AchievementMap',
+    },
+  }
+  const emitFailure = () =>
+    page.evaluate(
+      (detail) => window.dispatchEvent(new CustomEvent('test-collection-state', { detail })),
+      failed,
+    )
+  await emitFailure()
+  await expect(notice).toContainText('Required field AchievementMap is missing')
+  await expect(notice).toContainText('Locating and reading the achievement model')
+  await expect(notice).not.toContainText(failed.collectionDiagnostic.directory)
+  await page.evaluate(() => localStorage.removeItem('collection-diagnostic-action'))
+  await notice.getByText('Export logs', { exact: true }).click()
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('collection-diagnostic-action')))
+    .toBe('collection.exportLogs')
+  const beforeClose = await notice.locator(':scope > div:first-child').textContent()
+  const duringClose = await notice.evaluate(async (dialog) => {
+    const result = new Promise<string | null>((resolve) => {
+      const observer = new MutationObserver(() => {
+        if (dialog.dataset.state !== 'closing') return
+        resolve(dialog.querySelector(':scope > div:first-child')!.textContent)
+        observer.disconnect()
+      })
+      observer.observe(dialog, { attributes: true })
+    })
+    dialog.querySelector<HTMLButtonElement>('[data-testid=capture-notice-acknowledge]')!.click()
+    return result
+  })
+  expect(duringClose).toBe(beforeClose)
+  await emitFailure()
+  await expect(notice).toHaveCount(0)
+  await expect(page.getByTestId('Start capture')).toBeEnabled()
+})
+
+// Unified archive replacement, persistence and deletion are covered by accounts.spec.ts and capture-archives.spec.ts.
+
+test('action messages replace repeats and unmount after dismissal or timeout', async ({ page }) => {
+  await page.goto('/settings?mock=1')
+  await openGameSettings(page)
+  await expect(page.locator('#game-path')).toBeEnabled()
+  await page.locator('#game-path').fill('invalid')
+  await page.locator('#game-path').focus()
+  await page.locator('#game-path').blur()
+  await expect(page.locator('.w-message')).toContainText('.exe')
+  await page.locator('#game-path').focus()
+  await page.locator('#game-path').blur()
+  await expect(page.locator('.w-message')).toHaveCount(1)
+  await page.locator('.w-message-close').click()
+  await expect(page.locator('.w-message-host')).toHaveCount(0)
+  await page.locator('#game-path').focus()
+  await page.locator('#game-path').blur()
+  await expect(page.locator('.w-message')).toBeVisible()
+  await expect(page.locator('.w-message-host')).toHaveCount(0, { timeout: 8000 })
+})
+
+test('rediscovering the selected game preserves resource and channel detection', async ({
+  page,
+}) => {
+  await page.goto('/settings?mock=1')
+  await openGameSettings(page)
+  const quality = page.getByTestId('resource-quality')
+  await expect(quality).toHaveText('自动（高清）')
+  await expect(page.getByTestId('game-channel')).toHaveText('WeGame')
+  await page.getByTestId('自动检测游戏路径').click()
+  await expect(quality).toHaveText('自动（高清）')
+  await expect(page.getByTestId('game-channel')).toHaveText('WeGame')
+  await page.getByTestId('打开系统文件选择器').click()
+  await quality.click()
+  await expect(
+    page.locator('.w-select-popover:popover-open').getByTestId('local-resource-icon'),
+  ).toHaveCount(2)
+})
+
+test('missing resource tier requires confirmation and cancel preserves selection', async ({
+  page,
+}) => {
+  await page.goto('/settings?mock=1')
+  await openGameSettings(page)
+  const quality = page.getByTestId('resource-quality')
+  await expect(quality).toHaveText('自动（高清）')
+  await selectValue(page, quality, 'sd')
+  const dialog = page.getByTestId('command-confirm-dialog')
+  await expect(dialog).toContainText('游戏启动可能报错')
+  await expect(quality).toHaveText('自动（高清）')
+  await page.getByTestId('command-confirm-cancel').click()
+  await expect(dialog).toHaveCount(0)
+  await expect(quality).toHaveText('自动（高清）')
+  await selectValue(page, quality, 'sd')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(quality).toHaveText('自动（高清）')
+  await selectValue(page, quality, 'sd')
+  await page.getByTestId('command-confirm-accept').click()
+  await expect(dialog).toHaveCount(0)
+  await expect(quality).toHaveText('标清')
+  await selectValue(page, quality, 'hd')
+  await expect(quality).toHaveText('高清')
+  await expect(dialog).toHaveCount(0)
+  await selectValue(page, quality, 'auto')
+  await expect(quality).toHaveText('自动（高清）')
+  await expect(dialog).toHaveCount(0)
+})
+
+test('SDK can be prepared separately and capture uses the inline settings card', async ({
+  page,
+}) => {
+  await page.goto('/achievements?mock=1')
+  await openCapture(page)
+  const environment = page.getByTestId('game-settings-card')
+  await expect(environment).toContainText('WeGame')
+  await expect(environment).toContainText('资源档位')
+  await expect(page.getByTestId('sdk-state')).toHaveText('未下载')
+  await expect(page.getByTestId('game-settings-card')).toContainText('279 MB')
+  await page.getByTestId('sdk-prepare').click()
+  await expect(page.getByTestId('sdk-state')).toHaveText('准备完毕')
+  await expect(page.getByTestId('sdk-delete')).toBeVisible()
+  await expect(page.getByTestId('开始采集')).toBeEnabled()
+  await page.reload()
+  await openCapture(page)
+  await expect(page.getByTestId('sdk-state')).toHaveText('未下载')
+  await page.getByTestId('开始采集').click()
+  await expect(page.locator('.w-message')).toContainText('WeGame 版本需要额外的登录组件')
+  await expect(page.getByTestId('capture-dialog')).toBeVisible()
+  await page.getByTestId('sdk-prepare').click()
+  await expect(page.getByTestId('capture-dialog')).toBeVisible()
+  await expect(page.getByTestId('停止采集')).toBeVisible()
+})
+
+test('SDK download progress can be reopened and cancelled; check failure can retry', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let listener: (event: { data: unknown }) => void
+    let preparationId = ''
+    const initialStatus = localStorage.getItem('sdk-first-install') ? 'missing' : 'outdated'
+    let sdk = { status: initialStatus, received: 0, total: 100 }
+    const settings = {
+      gamePath: 'C:/WeGame/Wuthering Waves.exe',
+      language: 'zh-CN',
+      quality: 'auto',
+    }
+    let state = { stage: 'ready', busy: false, error: null, sdkStatus: sdk }
+    const send = (data: unknown) => listener({ data })
+    Object.defineProperty(window, '__WUWA_TEST_HOST__', {
+      configurable: true,
+      value: {
+        webview: {
+          addEventListener: (_: string, callback: typeof listener) => {
+            listener = callback
+          },
+          postMessage: (message: { id: string; method: string }) => {
+            if (message.method === 'sdk.check' && localStorage.getItem('sdk-check-fail')) {
+              queueMicrotask(() => send({ id: message.id, error: 'Network unavailable' }))
+              return
+            }
+            let result: unknown = null
+            if (message.method === 'settings.get') result = settings
+            if (message.method === 'state.get') result = state
+            if (message.method === 'game.quality')
+              result = { selected: 'sd', localTiers: ['sd'], wegame: true }
+            if (message.method === 'sdk.check')
+              result = {
+                ...sdk,
+                status: localStorage.getItem('sdk-incompatible') ? 'incompatible' : sdk.status,
+                total: localStorage.getItem('sdk-zero') ? 0 : sdk.total,
+              }
+            if (message.method === 'sdk.prepare') {
+              preparationId = message.id
+              sdk = { status: 'downloading', received: 50, total: 100 }
+              state = { ...state, stage: 'wegameDownloading', busy: true, sdkStatus: sdk }
+              queueMicrotask(() => send({ event: 'state', data: state }))
+              return
+            }
+            if (message.method === 'export.cancel') {
+              sdk = { status: initialStatus, received: 0, total: 100 }
+              state = { ...state, stage: 'cancelled', busy: false, sdkStatus: sdk }
+              queueMicrotask(() => {
+                send({ event: 'state', data: state })
+                send({ id: preparationId, result: false })
+              })
+            }
+            queueMicrotask(() => send({ id: message.id, result }))
+          },
+        },
+      },
+    })
+  })
+  await page.goto('/achievements/export')
+  await openCapture(page)
+  await expect(page.getByTestId('sdk-state')).toHaveText('需要准备')
+  await page.getByTestId('开始采集').click()
+  await page.getByTestId('sdk-prepare').click()
+  await expect(page.getByTestId('sdk-state')).toHaveText('下载中 50%')
+  await expect(page.getByTestId('sdk-download-summary')).toContainText('MB')
+  await page.getByTestId('sdk-info').hover()
+  await expect(page.locator('.w-tooltip')).toContainText('关闭此窗口不会中断下载')
+  await page.getByTestId('sdk-state').hover()
+  await page.getByTestId('close-capture').click()
+  await expect(page.getByTestId('capture-dialog')).toHaveCount(0)
+  await openCapture(page)
+  await expect(page.getByTestId('sdk-state')).toHaveText('下载中 50%')
+  await page.getByTestId('capture-dialog').getByText('取消下载', { exact: true }).click()
+  await expect(page.getByTestId('sdk-state')).toHaveText('需要准备')
+  await expect(page.getByTestId('capture-dialog')).toContainText('需要准备')
+  await expect(page.getByTestId('sdk-prepare')).toBeEnabled()
+  expect(
+    await page.evaluate(async () => {
+      const url = performance
+        .getEntriesByType('resource')
+        .map((entry) => entry.name)
+        .find((url) => /\/src\/stores\/desktop\.ts(?:\?|$)/.test(url))!
+      const { useDesktopStore } = await import(url)
+      return useDesktopStore.getState().sdkResume
+    }),
+  ).toBe(false)
+
+  await page.evaluate(() => localStorage.setItem('sdk-zero', '1'))
+  await page.reload()
+  await openCapture(page)
+  await expect(page.getByTestId('sdk-state')).toHaveText('需要准备')
+  await expect(page.getByTestId('sdk-download-summary')).toHaveCount(0)
+  await expect(page.getByTestId('capture-dialog')).not.toContainText('复用')
+  await expect(page.getByTestId('capture-dialog')).not.toContainText('0 MB')
+  await expect(page.getByTestId('sdk-prepare')).toHaveText('更新')
+  await page.evaluate(() => localStorage.setItem('sdk-check-fail', '1'))
+  await page.reload()
+  await openCapture(page)
+  await expect(page.getByTestId('sdk-state')).toHaveText('检查失败')
+  await expect(page.getByTestId('sdk-prepare')).toHaveCount(0)
+  await page.getByTestId('sdk-state').hover()
+  await expect(page.locator('.w-tooltip')).toContainText('Network unavailable')
+  await page.getByTestId('sdk-check').hover()
+  await page.evaluate(() => localStorage.removeItem('sdk-check-fail'))
+  await page.getByTestId('sdk-check').click()
+  await expect(page.getByTestId('sdk-state')).toHaveText('需要准备')
+  await page.evaluate(() => localStorage.setItem('sdk-incompatible', '1'))
+  await page.reload()
+  await openCapture(page)
+  await expect(page.getByTestId('sdk-state')).toHaveText('兼容性待确认')
+  await expect(page.getByTestId('capture-dialog')).toContainText('兼容性待确认')
+  await expect(page.getByTestId('sdk-prepare')).toHaveCount(0)
+  await expect(page.getByTestId('sdk-check')).toBeVisible()
+  await page.evaluate(() => localStorage.removeItem('sdk-incompatible'))
+  await page.getByTestId('sdk-check').click()
+  await expect(page.getByTestId('sdk-state')).toHaveText('需要准备')
+  await expect(page.getByTestId('sdk-download-progress')).toHaveCount(0)
+  await expect(page.getByTestId('sdk-prepare')).toBeEnabled()
+  await page.evaluate(() => {
+    localStorage.setItem('sdk-first-install', '1')
+    localStorage.removeItem('sdk-zero')
+  })
+  await page.reload()
+  await openCapture(page)
+  await expect(page.getByTestId('sdk-state')).toHaveText('未下载')
+  await page.getByTestId('sdk-prepare').click()
+  await expect(page.getByTestId('sdk-state')).toHaveText('下载中 50%')
+  await page.getByTestId('capture-dialog').getByText('取消下载', { exact: true }).click()
+  await expect(page.getByTestId('sdk-state')).toHaveText('未下载')
+  await expect(page.getByTestId('capture-dialog')).toContainText('未下载')
+  await expect(page.getByTestId('capture-dialog')).not.toContainText('准备已中断')
+  await expect(page.getByTestId('sdk-prepare')).toHaveText('下载')
+  await page.reload()
+  await openCapture(page)
+  await expect(page.getByTestId('sdk-state')).toHaveText('未下载')
+})
+
+for (const closeDuringPreparation of [false, true]) {
+  test(`SDK lifecycle keeps user-controlled visibility (closed=${closeDuringPreparation})`, async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      let listener: (event: { data: unknown }) => void
+      let preparationId = ''
+      let sdk = { status: 'missing', received: 0, total: 100 }
+      let state = {
+        stage: 'ready',
+        busy: false,
+
+        error: null as string | null,
+        sdkStatus: sdk,
+      }
+      const settings = {
+        gamePath: 'C:/WeGame/Wuthering Waves.exe',
+        language: 'zh-CN',
+        quality: 'auto',
+      }
+      const send = (data: unknown) => listener({ data })
+      const calls: string[] = []
+      window.addEventListener('sdk-step', (event) => {
+        const status = (event as CustomEvent<string>).detail
+        sdk = { status, received: status === 'downloading' ? 50 : 100, total: 100 }
+        const finished = status === 'ready' || status === 'failed'
+        state = {
+          ...state,
+          sdkStatus: sdk,
+          busy: !finished,
+          stage:
+            status === 'ready'
+              ? 'sdkReady'
+              : status === 'failed'
+                ? 'failed'
+                : status === 'downloading'
+                  ? 'wegameDownloading'
+                  : 'wegameLinking',
+          error: status === 'failed' ? 'Test download failure' : null,
+        }
+        send({ event: 'state', data: state })
+        if (finished) send({ id: preparationId, result: status === 'ready' })
+      })
+      Object.defineProperty(window, '__WUWA_TEST_HOST__', {
+        configurable: true,
+        value: {
+          webview: {
+            addEventListener: (_: string, callback: typeof listener) => {
+              listener = callback
+            },
+            postMessage: (message: { id: string; method: string }) => {
+              calls.push(message.method)
+              localStorage.setItem('sdk-calls', JSON.stringify(calls))
+              let result: unknown = null
+              if (message.method === 'settings.get') result = settings
+              if (message.method === 'state.get') result = state
+              if (message.method === 'game.quality')
+                result = { selected: 'sd', localTiers: ['sd'], wegame: true }
+              if (message.method === 'sdk.check') result = sdk
+              if (message.method === 'sdk.prepare') {
+                preparationId = message.id
+                sdk = { status: 'downloading', received: 0, total: 100 }
+                state = {
+                  ...state,
+                  sdkStatus: sdk,
+                  stage: 'wegameDownloading',
+                  busy: true,
+                  error: null,
+                }
+                queueMicrotask(() => send({ event: 'state', data: state }))
+                return
+              }
+              if (message.method === 'export.start') {
+                state = { ...state, stage: 'login', busy: true }
+                queueMicrotask(() => send({ event: 'state', data: state }))
+              }
+              queueMicrotask(() => send({ id: message.id, result }))
+            },
+          },
+        },
+      })
+    })
+    await page.goto('/achievements/export')
+    await openCapture(page)
+    await expect(page.getByTestId('sdk-state')).toHaveText('未下载')
+    if (closeDuringPreparation) await page.getByTestId('开始采集').click()
+    const dialog = page.getByTestId('capture-dialog')
+    await page.getByTestId('sdk-prepare').click()
+    await expect(dialog).toContainText('下载中')
+    await expect(dialog).not.toContainText('正在检查采集环境')
+    await expect(dialog).not.toContainText('正在配置')
+    const callsBefore = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('sdk-calls')!) as string[],
+    )
+    const step = (status: string) =>
+      page.evaluate(
+        (detail) => window.dispatchEvent(new CustomEvent('sdk-step', { detail })),
+        status,
+      )
+    if (closeDuringPreparation) {
+      await page.getByTestId('close-capture').click()
+      await expect(dialog).toHaveCount(0)
+    } else {
+      await step('failed')
+      await expect(dialog).toContainText('准备失败')
+      await page.getByTestId('sdk-prepare').click()
+      await expect(dialog).toContainText('下载中')
+      await expect(dialog).not.toContainText('正在检查采集环境')
+    }
+    await step('downloading')
+    if (closeDuringPreparation) await expect(dialog).toHaveCount(0)
+    else await expect(page.getByTestId('sdk-state')).toHaveText('下载中 50%')
+    await step('preparing')
+    if (closeDuringPreparation) await expect(dialog).toHaveCount(0)
+    else await expect(page.getByTestId('sdk-state')).toHaveText('准备中')
+    await step('ready')
+    if (closeDuringPreparation) {
+      await expect(dialog).toHaveCount(0)
+      await openCapture(page)
+      await expect(page.getByTestId('停止采集')).toBeVisible()
+    }
+    await expect(page.getByTestId('sdk-state')).toHaveText('准备完毕')
+    const callsAfter = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('sdk-calls')!) as string[],
+    )
+    expect(callsAfter.filter((method) => method === 'sdk.check').length).toBeGreaterThan(
+      callsBefore.filter((method) => method === 'sdk.check').length,
+    )
+    expect(callsAfter.filter((method) => method === 'export.start')).toHaveLength(
+      closeDuringPreparation ? 1 : 0,
+    )
+    await page.getByTestId('close-capture').click()
+    await expect(dialog).toHaveCount(0)
+  })
+}
+
+test('SDK stays manageable without a selected game until deleted', async ({ page }) => {
+  await page.goto('/settings?mock=1')
+  await openGameSettings(page)
+  await page.getByTestId('sdk-prepare').click()
+  await expect(page.getByTestId('sdk-state')).toHaveText('准备完毕')
+  await page.locator('#game-path').fill('')
+  await page.locator('#game-path').blur()
+  await expect(page.getByTestId('game-channel')).toHaveText('未识别')
+  await expect(page.getByTestId('sdk-settings')).toBeVisible()
+  await page.getByTestId('sdk-delete').click()
+  await expect(page.getByTestId('sdk-delete-confirmation')).toContainText(
+    '游戏文件、登录配置和成就档案将保留',
+  )
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
+  await page.getByTestId('sdk-delete-confirm').click()
+  await expect(page.getByTestId('sdk-settings')).toHaveCount(0)
+})
+
+test('official channel skips SDK network checks without files and allows offline deletion', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let receive: (event: { data: unknown }) => void
+    Object.defineProperty(window, '__WUWA_TEST_HOST__', {
+      value: {
+        webview: {
+          addEventListener: (_: string, callback: typeof receive) => {
+            receive = callback
+          },
+          postMessage: ({ id, method }: { id: string; method: string }) => {
+            let result: unknown = null
+            if (method === 'settings.get')
+              result = { gamePath: 'C:/Official/Game.exe', language: 'zh-CN' }
+            if (method === 'state.get') result = { stage: 'ready', busy: false, error: null }
+            if (method === 'game.quality')
+              result = { selected: 'hd', localTiers: ['hd'], wegame: false }
+            if (method === 'sdk.hasFiles') result = localStorage.getItem('local-sdk') === '1'
+            if (method === 'sdk.delete') localStorage.removeItem('local-sdk')
+            if (method === 'sdk.check') {
+              localStorage.setItem('sdk-network-called', '1')
+              queueMicrotask(() => receive({ data: { id, error: 'Network unavailable' } }))
+              return
+            }
+            queueMicrotask(() => receive({ data: { id, result } }))
+          },
+        },
+      },
+    })
+  })
+  await page.goto('/settings')
+  await openGameSettings(page)
+  await expect(page.getByTestId('game-channel')).toHaveText('官方渠道')
+  await expect(page.getByTestId('sdk-settings')).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.getItem('sdk-network-called'))).toBeNull()
+  await page.evaluate(() => localStorage.setItem('local-sdk', '1'))
+  await page.reload()
+  await openGameSettings(page)
+  await expect(page.getByTestId('sdk-state')).toHaveText('检查失败')
+  await page.getByTestId('sdk-delete').click()
+  await page.getByTestId('sdk-delete-confirm').click()
+  await expect(page.getByTestId('sdk-settings')).toHaveCount(0)
+})

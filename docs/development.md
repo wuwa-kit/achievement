@@ -1,12 +1,6 @@
 # 开发指南
 
-UI 开发遵循 [组件与命名规范](ui-conventions.md)，基础组件统一使用 `WAbcXyz` 命名。
-
-项目包含 achievement-website 和 achievement-export 两个 pnpm workspace 子项目。根目录的 `mise.toml` 固定 Node、pnpm 和 .NET SDK，JavaScript 依赖使用根目录的 pnpm 锁文件。C# 项目文件指定 NuGet 依赖版本。
-
-## 本地运行
-
-在仓库根目录执行：
+项目包含 React 前端与 Rust/Tauri 桌面宿主。工具版本由 `mise.toml` 固定，JavaScript 依赖统一位于根目录。UI 说明见 [组件与命名规范](ui-conventions.md)。
 
 ```powershell
 mise trust
@@ -15,41 +9,64 @@ mise exec -- pnpm install --frozen-lockfile
 mise exec -- pnpm dev
 ```
 
-网页地址为 http://127.0.0.1:5173。
+开发网站为 `http://127.0.0.1:14231`，`/achievements/export?mock=1` 可预览桌面交互，不启动游戏。
 
-## 构建与测试
+## 本地桌面开发
 
 ```powershell
-mise exec -- pnpm build
-mise exec -- pnpm test
-mise exec -- pnpm test:e2e
-mise exec -- pnpm publish:desktop
+# 构建前端并直接启动 Debug 宿主，不生成或运行 setup
+mise exec -- pnpm dev:desktop
+# 仅构建 Debug EXE，供直接运行或窗口测试
+mise exec -- pnpm build:desktop:debug
 ```
 
-涉及桌面的构建与测试需要 Windows。回归测试依赖未入库的本机样本，准备方式见 [样本说明](../fixtures/README.md)。可用 pnpm --filter achievement-website 或 pnpm --filter achievement-export 单独运行子项目命令。
+本地桌面开发使用已安装的 WebView2，数据位于 `%USERPROFILE%/WwBox-dev/`。Debug 启动时使用本地构建的前端，不恢复已下载的界面；更新检查取决于构建时的公钥配置。前端修改后重新运行上述命令；网页开发仍使用 `pnpm dev` 的热更新。
 
-桌面产物为 `achievement-export/artifacts/app-compact/WuwaAchievementExport.exe`（内置 .NET）和 `achievement-export/artifacts/app-lite/WuwaAchievementExport-Lite.exe`（使用系统的 .NET 10 Desktop Runtime x64）。自动构建和发布配置见 [构建与发布](releasing.md)。
+## 独立构建
 
-本地桌面构建默认使用当前分支可达的最高正式版本标签，例如 `v0.1.3`。如浅克隆缺少标签，可获取标签后重试，或用 `-p:DesktopReleaseTag=v0.1.3` 指定已有版本。
+```powershell
+# 构建网页与客户端共用的前端，不需要 Rust 或 .NET
+mise exec -- pnpm build:ui
+# 使用已有前端产物编译 Windows 原生宿主并生成 setup，不重新构建前端
+mise exec -- pnpm build:native
+# 一次性构建两端及发布安装包
+mise exec -- pnpm build:desktop
+```
 
-## 数据流程
+前端产物为 `dist/`，包含页面、版本和十语言原生翻译资源；原生窗口与提示和 React 界面使用同一语言，未匹配时使用英文；字体从库洛 CDN 加载；可以通过 CI artifact 交给后端构建。默认安装包输出为 `src-tauri/target/release/bundle/nsis/WwBox_<版本>_x64-setup.exe`，同时保留 `src-tauri/target/release/wwbox.exe`。setup 在缺少 WebView2 时联网下载引导程序并静默安装运行时。展示模式复用同一份产物，通过 `/achievements/export?showcase=1` 访问，不再单独构建。
 
-桌面导出 v3 原始账号进度，历史卡片直接显示档案中的已完成成就数和成就点数。网页按成就 ID 与 data/achievement-catalog.json 合并，补齐文本、分类、隐藏属性和奖励，并应用 data/achievement-exclusions.json 中的排除规则。图鉴、排除规则、互斥组和成就版本更新随网页发布。
+展示页和客户端共用工具箱首页、成就与设置页面，展示页通过模拟桥接演示采集进度；浏览器无法读取游戏进程。所有前端产物统一通过根目录的 `pnpm build:ui` 构建。
 
-网页按 UID 保存，无 UID 的快照归到默认账号。网页保留 v3 原始进度和未知新 ID，也支持导入已有 v2 档案。桌面通过 GC 诊断和进程内存读取采集动态进度。
+## 测试
 
-更多说明：[网页](../achievement-website/README.md)、[桌面](../achievement-export/README.md)、[静态资源](research/static-strings.md)、[工作区维护](workspace.md)。
+```powershell
+mise exec -- pnpm test:tauri
+mise exec -- cargo test --manifest-path crates/rust-probe/Cargo.toml
+mise exec -- pnpm build:tauri:debug
+mise exec -- pnpm test:tauri:window
+mise exec -- pnpm test:e2e
+```
 
-## React 桌面界面
+先构建一次前端，再运行原生测试和构建。窗口测试使用独立的 `artifacts/tauri-smoke/` 数据，不启动游戏。Debug EXE 不请求提权，实际采集需以管理员身份启动；Release EXE 会请求管理员权限。Rust 采集样本测试见 [固定样本](../fixtures/README.md)。
 
-桌面端的 WPF 外壳承载 WebView2，界面为同一 React 项目的 `/desktop` 路由，复用 W 基础组件。C# 负责导出、文件对话框、设置持久化、窗口置顶及网页接收服务。
+测试夹具全部使用 Rust。`crates/transfer` 为旧客户端网页交接协议提供测试服务；当前 Tauri 直接保存本地档案；根目录 `pnpm test:e2e` 先构建 `transfer-test-host` 并生成虚构账号档案，再运行网页测试。IPC 生命周期测试使用 Rust 命名管道模拟端，普通 `cargo test` 即可运行。内存记录重放见 [采集库说明](../crates/rust-probe/README.md)。构建、测试和运行均不需要 .NET SDK 或 Runtime。
 
-运行 `mise exec -- dotnet run --project achievement-export/Wuwa.Desktop -c Debug`。构建会打包桌面页面、脚本和官方 TTF，因此构建环境需要先安装 pnpm 依赖。测试发送到网页时，另开终端运行 `mise exec -- pnpm dev`，Debug 桌面会发送到 `http://127.0.0.1:5173`。Release 桌面会发送到 `https://wu.songe.li`。
+## 桥接与数据
 
-普通浏览器可直接访问 `/desktop` 预览界面。预览的游戏路径保存在 sessionStorage 中，语言和主题沿用浏览器偏好。实时导出及本机文件操作需要桌面宿主。
+Rust 协议类型位于 `crates/protocol`；Tauri 命令和事件由 `tauri-specta` 生成到 `src/platform/generated/bindings.ts`。React Store 通过 `host.settingsGet()` 等接口调用，参数、返回值、事件与错误码均来自 Rust 类型。`host.ts` 从生成命令推导统一接口，`tauri-host.ts` 和浏览器展示适配器分别实现它。
 
-前端桥接协议位于 `src/desktop/bridge.ts`：请求带 id/method/params，响应带 id/result 或 id/error；state 事件推送进度。原生端只接受本地桌面页面的白名单命令。翻译使用 React 语义键，进度传递阶段标识。
+```powershell
+# 修改 Rust 协议或命令后生成绑定（Windows，需要 Rust 和已有前端产物）
+mise exec -- pnpm generate:bindings
+# 验证生成文件与 Rust 定义一致，原生发布 CI 会运行
+mise exec -- pnpm check:bindings
+mise exec -- cargo test --locked --manifest-path crates/protocol/Cargo.toml
+```
 
-运行机器需要 WebView2 Runtime；缺失时会显示启动错误和安装地址。字体和页面资源嵌入 EXE，WebView2 请求 `https://wuwa.local` 下的资源时由宿主按需返回，无需解压桌面 UI。网页仍通过 CDN 加载字体。
+生成文件随源码提交，因此前端和展示页的独立构建仍只需要 Node/pnpm。Tauri API 仅在客户端环境动态加载。`host.hostInfo()` 返回宿主版本、协议主版本和能力版本表；当前独立命令协议为 2，与旧字符串分发协议不兼容。资源更新继续校验协议与所需能力，不兼容的资源包不会应用。
 
-验证桌面界面：`mise exec -- pnpm --filter achievement-website exec playwright test e2e/desktop.spec.ts --project=desktop`。此测试模拟消息桥接，不启动游戏；真实游戏采集仍需手动验证。
+TypeScript 检查调用端类型，Rust/Serde 在运行时检查命令参数；生成绑定不提供任意 JavaScript 响应的运行时校验。错误码由前端映射到翻译文案，诊断字段不直接展示。旧消息收发夹具仅保留在开发模式的 E2E 适配器中，生产通信使用独立命令及 `state-changed`、`zoom-changed`、`update-download-changed` 类型事件。
+
+桌面导出 v3 原始账号进度，网页按成就 ID 合并目录、排除规则及翻译。历史记录按 UID 保存，未知新 ID 保留。动态采集由同进程 Rust 库使用 GC 诊断与内存读取完成，不调用 dotnet-gcdump。
+
+前端与原生发布配置见 [构建与发布](releasing.md)，数据目录和 WeGame 行为见 [桌面说明](../docs/desktop.md)。

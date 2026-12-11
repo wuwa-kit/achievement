@@ -1,0 +1,160 @@
+import type { Host, HostMessage } from './host.ts'
+import type { DesktopSettings, DesktopState, ResourceTier } from './bridge.ts'
+import { tr } from '#src/i18n/index.ts'
+import release from '#root/config/ui-release.json' with { type: 'json' }
+
+type Handlers = {
+  [K in keyof Host]: (...args: Parameters<Host[K]>) => Awaited<ReturnType<Host[K]>>
+}
+
+export function createMockHost(emit: (message: HostMessage) => void, demo = false) {
+  const gamePath = 'C:/WeGameApps/rail_apps/Wuthering Waves(2002137)/Wuthering Waves.exe'
+  let settings: DesktopSettings = { gamePath, language: 'auto', quality: 'auto' }
+  let state: DesktopState = { stage: 'ready', busy: false, error: null }
+  const records: Record<string, unknown> = {}
+  let sdkReady = false
+  let zoom = 100
+  let timers: ReturnType<typeof setTimeout>[] = []
+  const tiers: ResourceTier[] = ['hd', 'uhd']
+  function setStage(stage: DesktopState['stage'], busy: boolean) {
+    state = { ...state, stage, busy }
+    emit({ event: 'state', data: state })
+  }
+  const unsupported = (): never => {
+    throw new Error(tr('common.previewOnly'))
+  }
+  const handlers: Handlers = {
+    archivesRead: () => JSON.stringify(records),
+    archiveWrite: (raw) => {
+      const data = JSON.parse(raw)
+      records[data.uid ? 'uid:' + data.uid : 'default'] = data
+      return null
+    },
+    archiveDelete: (key) => {
+      delete records[key]
+      return null
+    },
+    hostInfo: () => ({
+      nativeVersion: 'showcase',
+      protocolMajor: release.protocolMajor,
+      capabilities: {},
+      frontendVersion: 'showcase',
+      updatesConfigured: false,
+    }),
+    frontendStatus: () => ({ status: 'idle', currentVersion: 'showcase' }),
+    frontendCheck: unsupported,
+    frontendReady: unsupported,
+    frontendApply: unsupported,
+    frontendRecover: unsupported,
+    preferencesSave: (next) => (settings = { ...settings, ...next }),
+    themeSet: () => null,
+    folderOpen: unsupported,
+    collectionOpenDiagnostics: unsupported,
+    collectionCopyDiagnostics: unsupported,
+    collectionExportLogs: unsupported,
+    updateDownload: unsupported,
+    updateCancel: unsupported,
+    updateRestart: unsupported,
+    settingsGet: () => settings,
+    settingsSave: (next) => (settings = { ...settings, ...next }),
+    stateGet: () => state,
+    sdkHasFiles: () => sdkReady,
+    sdkDelete: () => {
+      sdkReady = false
+      return null
+    },
+    sdkCheck: () => ({
+      installed: sdkReady,
+      installedVersion: sdkReady ? 'mock-sdk-1' : undefined,
+      availableVersion: 'mock-sdk-1',
+      status: sdkReady ? 'ready' : 'missing',
+      received: 0,
+      total: sdkReady ? 0 : 292000000,
+    }),
+    sdkPrepare: () => {
+      sdkReady = true
+      return true
+    },
+    gameChoose: () => gamePath,
+    gameDetect: () => gamePath,
+    gameQuality: (params) =>
+      params.gamePath.trim() === gamePath
+        ? { selected: 'hd', localTiers: tiers, wegame: true }
+        : null,
+    exportStart: () => {
+      if (
+        (!settings.quality || settings.quality === 'auto') &&
+        settings.gamePath.trim() !== gamePath
+      )
+        return 'qualityRequired'
+      setStage('login', true)
+      if (demo) {
+        timers.forEach(clearTimeout)
+        timers = [
+          setTimeout(() => setStage('reading', true), 1500),
+          setTimeout(() => {
+            records['uid:123456789'] = {
+              schemaVersion: 3,
+              kind: 'account-progress',
+              complete: true,
+              uid: '123456789',
+              capturedAt: new Date().toISOString(),
+              resourceFingerprint: 'preview',
+              count: 1,
+              completedCount: 1,
+              starCount: 5,
+              groupStates: [],
+              achievements: [
+                {
+                  id: 100101,
+                  previousId: 0,
+                  nextId: 0,
+                  currentProgress: 1,
+                  maxProgress: 1,
+                  hasGetReward: true,
+                  finishTimeRaw: 1,
+                },
+              ],
+            }
+            state.history = [
+              {
+                id: 'demo-' + Date.now(),
+                uid: '123456789',
+                exportedAt: new Date().toISOString(),
+                completedCount: 1,
+                totalCount: 1,
+                starCount: 5,
+              },
+            ]
+            setStage('completed', false)
+          }, 3500),
+        ]
+      }
+      return settings.quality === 'auto' ? 'hd' : null
+    },
+    exportCancel: () => {
+      timers.forEach(clearTimeout)
+      setStage('cancelled', false)
+      return null
+    },
+    zoomGet: () => zoom,
+    zoomAdjust: ({ direction }) => {
+      zoom =
+        direction === 'reset'
+          ? 100
+          : Math.max(25, Math.min(500, zoom + (direction === 'in' ? 10 : -10)))
+      emit({ event: 'zoom', data: zoom })
+      return zoom
+    },
+    updateCheck: () => ({
+      status: 'checked',
+      release: null,
+    }),
+  }
+  return Object.fromEntries(
+    Object.entries(handlers).map(([name, fn]) => [
+      name,
+      async (...args: unknown[]) => Reflect.apply(fn, undefined, args),
+    ]),
+  ) as Host
+}

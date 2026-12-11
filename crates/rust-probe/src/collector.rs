@@ -1,0 +1,84 @@
+use crate::{capture, game, memory};
+use anyhow::{Context, Result, ensure};
+use std::{
+    fs,
+    os::windows::io::AsRawHandle,
+    path::Path,
+    process::{Command, Stdio},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::{Duration, Instant},
+};
+
+pub enum Stage {
+    Starting,
+    Login,
+    Reading,
+    Closing,
+}
+
+/// The game handle stays in this process for the entire collection. Reopening it
+/// with OpenProcess does not grant memory access on the protected game.
+pub fn collect(
+    executable: &Path,
+    quality: &str,
+    output: &Path,
+    cancelled: Arc<AtomicBool>,
+    progress: impl Fn(Stage),
+) -> Result<serde_json::Value> {
+    game::ensure_not_running()?;
+    let root = executable.parent().context("game directory")?;
+    game::verify(root)?;
+    ensure!(["sd", "hd", "uhd"].contains(&quality), "invalid quality");
+    // WeGame installations may not have the official launcher's package-state file.
+    // Preserve an explicit min/max selection whenever it is present.
+    let package = if root
+        .join("Client/Saved/LauncherBridge/PackageState.json")
+        .is_file()
+    {
+        Some(game::package_type(root, quality)?)
+    } else {
+        None
+    };
+    fs::create_dir_all(output)?;
+    ensure!(!cancelled.load(Ordering::Relaxed), "cancelled");
+    progress(Stage::Starting);
+    let bin = root.join("Client/Binaries/Win64");
+    let mut child = Command::new(bin.join("Client-Win64-Shipping.exe"))
+        .arg(format!("-krqlv={quality}"))
+        .args(package.map(|package| format!("-krpkg={package}")))
+        .current_dir(bin)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()?;
+    let process = memory::Process::borrowed(child.as_raw_handle());
+    let since = process.started()?;
+    let started = Instant::now();
+    progress(Stage::Login);
+    loop {
+        ensure!(!cancelled.load(Ordering::Relaxed), "cancelled");
+        ensure!(
+            child.try_wait()?.is_none(),
+            "game exited before synchronization"
+        );
+        ensure!(
+            started.elapsed() < Duration::from_secs(900),
+            "login timed out"
+        );
+        if game::log(root).is_ok_and(|log| game::synchronized(&log, &since)) {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    progress(Stage::Reading);
+    let export = capture(child.id(), &process, root, output, cancelled.clone())?;
+    ensure!(!cancelled.load(Ordering::Relaxed), "cancelled");
+    progress(Stage::Closing);
+    if child.try_wait()?.is_none() {
+        child.kill().context("closeFailed")?;
+        child.wait().context("closeFailed")?;
+    }
+    Ok(export)
+}

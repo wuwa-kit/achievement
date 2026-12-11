@@ -1,25 +1,46 @@
 {
-  "name": "wuwa-achievement",
+  "name": "wwbox",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter achievement-website dev",
-    "build": "pnpm typecheck:research && pnpm -r build",
+    "dev": "node scripts/generate-catalog-data.ts && vite",
+    "preview": "vite preview",
+    "build": "pnpm typecheck:research && pnpm build:desktop",
+    "build:ui": "node scripts/build-ui.ts",
+    "build:native": "tauri build",
+    "build:tauri": "pnpm build:native",
+    "build:tauri:debug": "tauri build --debug --no-bundle",
+    "build:desktop": "pnpm build:ui && pnpm build:native",
+    "build:desktop:debug": "pnpm build:ui && pnpm build:tauri:debug",
+    "dev:desktop": "pnpm build:ui && cargo run --manifest-path src-tauri/Cargo.toml --features custom-protocol",
+    "publish:desktop": "pnpm build:desktop",
+    "publish:test-host": "cargo build --manifest-path crates/transfer/Cargo.toml --bin transfer-test-host && cargo run --manifest-path crates/transfer/Cargo.toml --bin transfer-test-host -- fixtures artifacts/transfer-fixtures",
+    "test": "pnpm test:ui && pnpm test:rust",
+    "test:ui": "node --test src/lib/*.test.ts src/features/achievements/lib/*.test.ts",
+    "test:rust": "cargo test --manifest-path crates/protocol/Cargo.toml && cargo test --manifest-path crates/rust-probe/Cargo.toml && cargo test --manifest-path crates/transfer/Cargo.toml && pnpm test:tauri",
+    "test:tauri": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "test:tauri:window": "node scripts/desktop/tauri-smoke.ts",
+    "test:tauri:resources": "node scripts/desktop/tauri-update-smoke.ts",
+    "test:e2e": "pnpm publish:test-host && playwright test",
+    "generate:bindings": "node scripts/desktop/bindings.ts",
+    "check:bindings": "node scripts/desktop/bindings.ts --check",
+    "generate:catalog": "node scripts/generate-catalog-data.ts",
     "typecheck:research": "tsc -p research/tsconfig.json",
-    "test": "pnpm -r test",
-    "test:e2e": "pnpm --filter achievement-export publish:test-host && pnpm --filter achievement-website test:e2e",
-    "upload:catalog": "node scripts/upload-website-catalog.ts",
-    "publish:desktop": "pnpm --filter achievement-export publish:desktop"
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@playwright/test": "1.65.0",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/react-virtual": "3.14.26",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/cli": "^2.13.0",
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "ahooks": "^3.11.0",
+    "fflate": "~0.8.4",
     "i18next": "^27.1.1",
     "immer": "^11.2.10",
     "lightningcss": "1.33.0",
@@ -34,5 +55,12 @@
     "vite": "8.3.8",
     "zod": "4.6.7",
     "zustand": "^5.1.0"
+  },
+  "imports": {
+    "#src/*": "./src/*",
+    "#root/*": "./*"
+  },
+  "engines": {
+    "node": ">=26.13.1"
   }
 }

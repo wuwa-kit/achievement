@@ -1,0 +1,51 @@
+name: deploy-website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MISE_ENABLE_TOOLS: node,pnpm
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v5
+        with:
+          cache: false
+      - run: mise exec -- pnpm install --frozen-lockfile
+      - run: mise exec -- pnpm typecheck:research
+      - run: mise exec -- pnpm build:ui
+      - uses: actions/upload-artifact@v6
+        with:
+          name: website
+          path: dist/
+          if-no-files-found: error
+
+      - name: deploy netlify
+        uses: nwtgck/actions-netlify@v4
+        with:
+          publish-dir: dist
+          netlify-config-path: netlify.toml
+          production-branch: main
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          deploy-message: 'Deploy from GitHub Actions'
+          enable-pull-request-comment: false
+          enable-commit-comment: false
+          fails-without-credentials: true
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
