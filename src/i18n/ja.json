@@ -55,7 +55,8 @@
       "busy": "再起動するには、取得または転送の完了をお待ちください",
       "retry": "再ダウンロード",
       "downloaded": "ダウンロード完了、再起動して更新を適用します",
-      "updateNotConfigured": "このビルドはこの更新操作に対応していません"
+      "updateNotConfigured": "このビルドはこの更新操作に対応していません",
+      "debugInstallDisabled": "Debug 版では更新の確認とダウンロードができますが、正式版はインストールできません。正式版のインストーラーを別途実行してください"
     },
     "openWebsite": "実績サイトを開く",
     "exportLogs": "ログをエクスポート",

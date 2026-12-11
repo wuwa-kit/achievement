@@ -55,7 +55,8 @@
       "busy": "수집 또는 전송이 끝난 후 다시 시작할 수 있습니다",
       "retry": "다운로드 재시도",
       "downloaded": "다운로드 완료, 다시 시작하면 업데이트가 적용됩니다",
-      "updateNotConfigured": "이 빌드는 이 업데이트 작업을 지원하지 않습니다"
+      "updateNotConfigured": "이 빌드는 이 업데이트 작업을 지원하지 않습니다",
+      "debugInstallDisabled": "Debug 버전에서는 업데이트를 확인하고 다운로드할 수 있지만 정식 버전을 설치할 수 없습니다. 정식 설치 프로그램을 별도로 실행하세요"
     },
     "openWebsite": "업적 웹사이트 열기",
     "exportLogs": "로그 내보내기",

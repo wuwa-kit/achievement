@@ -55,7 +55,8 @@
       "busy": "Aguarde o fim da captura ou transferência para reiniciar",
       "retry": "Tentar baixar novamente",
       "downloaded": "Download concluído, reinicie para aplicar a atualização",
-      "updateNotConfigured": "Esta compilação não oferece suporte a esta ação de atualização"
+      "updateNotConfigured": "Esta compilação não oferece suporte a esta ação de atualização",
+      "debugInstallDisabled": "As versões Debug podem procurar e transferir atualizações, mas não instalar a versão final; execute o instalador da versão final separadamente"
     },
     "openWebsite": "Abrir site de conquistas",
     "exportLogs": "Exportar logs",

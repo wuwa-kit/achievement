@@ -55,7 +55,8 @@
       "busy": "Wait for capture or transfer to finish before restarting",
       "retry": "Retry download",
       "downloaded": "Download complete, restart to apply the update",
-      "updateNotConfigured": "This build does not support this update action"
+      "updateNotConfigured": "This build does not support this update action",
+      "debugInstallDisabled": "Debug builds can check for and download updates but cannot install the release version; run the release installer separately"
     },
     "openWebsite": "Open achievement website",
     "exportLogs": "Export logs",

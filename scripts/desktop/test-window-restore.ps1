@@ -58,6 +58,8 @@ foreach ($theme in @('dark','light')) {
     $process = Start-TestApp
     try {
         $handle = Wait-Window $process
+        $instanceMutex = [Threading.Mutex]::OpenExisting('li.songe.wwbox.debug-sim')
+        $instanceMutex.Dispose()
         [void][WwBoxWindowProbe]::ShowWindowAsync($handle,9)
         Start-Sleep -Milliseconds 150
         [void][WwBoxWindowProbe]::MoveWindow($handle,180,140,1000,700,$true)

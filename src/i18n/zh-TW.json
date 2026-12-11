@@ -55,7 +55,8 @@
       "busy": "擷取或傳輸完成後即可重新啟動",
       "retry": "重試下載",
       "downloaded": "下載完成，重新啟動後套用更新",
-      "updateNotConfigured": "此組建不支援此更新操作"
+      "updateNotConfigured": "此組建不支援此更新操作",
+      "debugInstallDisabled": "Debug 版支援檢查和下載更新，但無法安裝正式版，請另行執行正式安裝程式"
     },
     "openWebsite": "開啟成就網頁",
     "exportLogs": "匯出日誌",

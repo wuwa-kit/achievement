@@ -55,7 +55,8 @@
       "busy": "采集或传输完成后即可重启",
       "retry": "重试下载",
       "downloaded": "下载完成，重启后应用更新",
-      "updateNotConfigured": "此构建不支持此更新操作"
+      "updateNotConfigured": "此构建不支持此更新操作",
+      "debugInstallDisabled": "Debug 版支持检查和下载更新，但不能安装正式版，请单独运行正式安装包"
     },
     "openWebsite": "打开成就网页",
     "exportLogs": "导出日志",

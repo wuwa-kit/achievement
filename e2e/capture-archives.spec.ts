@@ -184,6 +184,8 @@ test('native capture selects the committed archive without writing it back', asy
       protocolMajor: 3,
       capabilities: {},
       updatesConfigured: false,
+      nativeInstallAllowed: true,
+      systemLanguage: 'zh-CN',
     }
   })
   await page.route('**/src/platform/tauri-host.ts*', (route) =>

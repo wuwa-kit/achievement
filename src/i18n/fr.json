@@ -55,7 +55,8 @@
       "busy": "Attendez la fin de la capture ou du transfert pour redémarrer",
       "retry": "Réessayer le téléchargement",
       "downloaded": "Téléchargement terminé, redémarrez pour appliquer la mise à jour",
-      "updateNotConfigured": "Cette version ne prend pas en charge cette action de mise à jour"
+      "updateNotConfigured": "Cette version ne prend pas en charge cette action de mise à jour",
+      "debugInstallDisabled": "Les versions Debug peuvent rechercher et télécharger les mises à jour, mais pas installer la version finale ; lancez son programme d’installation séparément"
     },
     "openWebsite": "Ouvrir le site des succès",
     "exportLogs": "Exporter les journaux",

@@ -55,7 +55,8 @@
       "busy": "Der Neustart ist nach Abschluss der Erfassung oder Übertragung möglich",
       "retry": "Download wiederholen",
       "downloaded": "Download abgeschlossen, zum Aktualisieren neu starten",
-      "updateNotConfigured": "Dieser Build unterstützt diese Update-Aktion nicht"
+      "updateNotConfigured": "Dieser Build unterstützt diese Update-Aktion nicht",
+      "debugInstallDisabled": "Debug-Versionen können Updates prüfen und herunterladen, aber die Release-Version nicht installieren; führen Sie das Release-Installationsprogramm separat aus"
     },
     "openWebsite": "Erfolgswebseite öffnen",
     "exportLogs": "Protokolle exportieren",

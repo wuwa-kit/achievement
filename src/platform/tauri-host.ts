@@ -9,6 +9,7 @@ const errorKeys = {
   invalidSettings: 'native.invalidSettings',
   tooLarge: 'native.tooLarge',
   invalidRequest: 'native.unknownCommand',
+  nativeInstallDisabled: 'desktop.update.debugInstallDisabled',
   internal: 'desktop.failed',
 } as const satisfies Record<ErrorCode, string>
 

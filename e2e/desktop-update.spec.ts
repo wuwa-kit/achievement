@@ -1,6 +1,7 @@
 import { openCapture, revealToolbarActions } from './select-helpers.ts'
 import { expect, test, type Page } from '@playwright/test'
 import type { UpdateAvailability, UpdateCheck, UpdateDownload } from '#src/platform/bridge.ts'
+import nativeConfig from '#root/src-tauri/tauri.conf.json' with { type: 'json' }
 
 const available: UpdateAvailability = {
   status: 'checked',
@@ -54,6 +55,48 @@ const emit = (page: Page, message: unknown) =>
 const checkButton = (page: Page) => page.getByTestId('desktop-check-update')
 const dialog = (page: Page) => page.getByTestId('desktop-update-details')
 
+test('desktop automatic language uses the native system language', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, '__WUWA_HOST__', { value: { systemLanguage: 'zh-TW' } })
+  })
+  await openDesktop(page)
+  await page.evaluate(async () => {
+    const path = '/src/stores/preferences.ts'
+    const { usePreferencesStore } = await import(path)
+    usePreferencesStore.getState().setLanguage('auto')
+  })
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-TW')
+})
+
+test('Debug permits downloads but blocks installer actions in the UI and store', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, '__WUWA_HOST__', { value: { nativeInstallAllowed: false } })
+  })
+  await openDesktop(page)
+  await expect.poll(async () => (await calls(page, 'check')).length).toBe(1)
+  await emit(page, { id: (await calls(page, 'check'))[0].id, result: available })
+  await expect(dialog(page)).toContainText('请单独运行正式安装包')
+  await dialog(page).getByTestId('desktop-update-action').click()
+  await expect.poll(async () => (await calls(page, 'download')).length).toBe(1)
+  await emit(page, {
+    event: 'updateDownload',
+    data: {
+      attemptId: (await calls(page, 'download'))[0].params!.attemptId,
+      status: 'ready',
+      received: 100,
+    },
+  })
+  await expect(dialog(page).getByTestId('desktop-update-action')).toBeDisabled()
+  await page.evaluate(async () => {
+    const path = '/src/stores/desktop-update.ts'
+    const { useDesktopUpdateStore } = await import(path)
+    await useDesktopUpdateStore.getState().restart()
+  })
+  expect(await calls(page, 'restart')).toHaveLength(0)
+})
+
 test('settings show the active frontend version and explain unavailable updates', async ({
   page,
 }) => {
@@ -69,7 +112,7 @@ test('settings show the active frontend version and explain unavailable updates'
   await openDesktop(page)
   await expect(page.getByTestId('frontend-version')).toHaveText('ui-2026.12.10')
   await page.getByTestId('frontend-check-update').click()
-  await expect(page.getByText('此构建尚未配置更新签名公钥')).toBeVisible()
+  await expect(page.getByText('此构建不支持此更新操作')).toBeVisible()
 })
 
 test('release notes follow language changes without losing download progress', async ({ page }) => {
@@ -120,7 +163,7 @@ test('update dialog can be hidden while downloading and reopened from the versio
   const update = dialog(page)
   await expect(update).toBeVisible()
   expect(await update.evaluate((element) => element.matches('dialog:modal'))).toBe(true)
-  await expect(update).toContainText('0.1.0 → v0.1.3')
+  await expect(update).toContainText(`${nativeConfig.version} → v0.1.3`)
   await expect(update).toContainText('Release notes for v0.1.3')
   await expect(update.getByTestId('desktop-update-size')).toHaveCount(0)
   await update.screenshot({ path: testInfo.outputPath('update-available.png') })

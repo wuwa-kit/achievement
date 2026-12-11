@@ -53,6 +53,7 @@ export function DesktopUpdateDialog() {
   const progress =
     total !== null && total > 0 ? Math.min(100, Math.floor((received / total) * 100)) : 0
   const ready = status === 'ready' || status === 'restarting'
+  const installAllowed = window.__WUWA_HOST__?.nativeInstallAllowed !== false
   const downloading = status === 'downloading' || status === 'cancelling'
   return (
     <WDialog
@@ -73,6 +74,14 @@ export function DesktopUpdateDialog() {
         {updateNotesForLanguage(offer?.release.notes, i18n.language)}
       </WScrollArea>
       <div className="shrink-0 space-y-4 p-5 text-sm">
+        {!installAllowed && !ready && (
+          <div
+            className="text-xs text-(--color-muted)"
+            data-testid="desktop-update-install-disabled"
+          >
+            {t('desktop.update.debugInstallDisabled')}
+          </div>
+        )}
         {(downloading || ready) && (
           <div
             className="flex h-12 flex-col justify-center text-xs text-(--color-muted)"
@@ -94,7 +103,13 @@ export function DesktopUpdateDialog() {
                 {status === 'cancelling'
                   ? t('desktop.update.cancelling')
                   : ready
-                    ? t(busy ? 'desktop.update.busy' : 'desktop.update.downloaded')
+                    ? t(
+                        !installAllowed
+                          ? 'desktop.update.debugInstallDisabled'
+                          : busy
+                            ? 'desktop.update.busy'
+                            : 'desktop.update.downloaded',
+                      )
                     : total !== null && total > 0
                       ? t('desktop.update.progress', {
                           percent: progress,
@@ -124,7 +139,7 @@ export function DesktopUpdateDialog() {
               <WButton
                 className="rounded-md bg-(--color-accent) px-3 py-2 text-(--color-on-accent) enabled:hover:bg-(--color-accent-hover)"
                 data-testid="desktop-update-action"
-                disabled={ready && busy}
+                disabled={ready && (busy || !installAllowed)}
                 loading={status === 'restarting'}
                 onClick={() => void (ready ? restart() : download())}
               >

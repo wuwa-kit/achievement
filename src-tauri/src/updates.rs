@@ -453,6 +453,10 @@ impl Frontend {
 }
 
 pub fn launch_installer(manifest: &Release, source: &Path) -> Result<()> {
+    ensure!(
+        !cfg!(debug_assertions),
+        wuwa_protocol::HostError::new(wuwa_protocol::ErrorCode::NativeInstallDisabled)
+    );
     let target = std::env::current_exe()?;
     installer_command(
         manifest,
@@ -850,6 +854,23 @@ mod lifecycle_tests {
         release.installer = None;
         assert!(installer_command(&release, &source, &root).is_err());
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    #[cfg(debug_assertions)]
+    fn debug_cannot_launch_native_installer() {
+        let release: Release = serde_json::from_value(json!({
+            "schemaVersion": 2, "version": "9.0.0", "installer": "nsis", "notes": {}
+        }))
+        .unwrap();
+        let error = launch_installer(&release, Path::new("missing-setup.exe")).unwrap_err();
+        assert!(matches!(
+            error
+                .downcast_ref::<wuwa_protocol::HostError>()
+                .unwrap()
+                .code,
+            wuwa_protocol::ErrorCode::NativeInstallDisabled
+        ));
     }
 
     #[test]

@@ -19,62 +19,23 @@ pub fn data_dir() -> Result<PathBuf> {
     {
         return Ok(path.into());
     }
-    let debug = cfg!(debug_assertions);
-    let old = PathBuf::from(std::env::var_os("USERPROFILE").context("USERPROFILE")?)
-        .join(if debug { "WwBox-dev" } else { "WwBox" });
-    let destination = PathBuf::from(std::env::var_os("LOCALAPPDATA").context("LOCALAPPDATA")?)
-        .join(if debug { "WwBoxData-dev" } else { "WwBoxData" });
-    migrate_data(&old, &destination)?;
+    let local = PathBuf::from(std::env::var_os("LOCALAPPDATA").context("LOCALAPPDATA")?);
+    Ok(local.join(if cfg!(debug_assertions) {
+        "WwBoxData-dev"
+    } else {
+        "WwBoxData"
+    }))
+}
+
+pub fn window_state_path(data: &Path, legacy: Option<&Path>) -> Result<PathBuf> {
+    fs::create_dir_all(data)?;
+    let destination = data.join(".window-state.json");
+    if !destination.exists() {
+        if let Some(source) = legacy.filter(|path| path.is_file()) {
+            fs::copy(source, &destination).context("migrate window state")?;
+        }
+    }
     Ok(destination)
-}
-
-const MIGRATION_MARKER: &str = ".userprofile-migration-complete";
-
-fn migrate_data(source: &Path, destination: &Path) -> Result<()> {
-    if destination.join(MIGRATION_MARKER).exists() || !source.exists() {
-        return Ok(());
-    }
-    move_missing(source, destination).with_context(|| {
-        format!(
-            "migrate application data from {} to {}",
-            source.display(),
-            destination.display()
-        )
-    })?;
-    fs::write(destination.join(MIGRATION_MARKER), b"1")?;
-    Ok(())
-}
-
-fn move_missing(source: &Path, destination: &Path) -> Result<()> {
-    use std::os::windows::fs::MetadataExt;
-    if !destination.try_exists()? {
-        fs::create_dir_all(
-            destination
-                .parent()
-                .context("migration destination parent")?,
-        )?;
-        // Renaming preserves the game's resource junctions without copying their targets.
-        fs::rename(source, destination)?;
-        return Ok(());
-    }
-    let source_info = fs::symlink_metadata(source)?;
-    let destination_info = fs::symlink_metadata(destination)?;
-    if !source_info.is_dir()
-        || !destination_info.is_dir()
-        || source_info.file_attributes() & 0x400 != 0
-        || destination_info.file_attributes() & 0x400 != 0
-    {
-        // Keep the destination authoritative and leave conflicting old data untouched.
-        return Ok(());
-    }
-    for entry in fs::read_dir(source)? {
-        let entry = entry?;
-        move_missing(&entry.path(), &destination.join(entry.file_name()))?;
-    }
-    if fs::read_dir(source)?.next().is_none() {
-        fs::remove_dir(source)?;
-    }
-    Ok(())
 }
 
 pub fn read(path: &Path) -> Result<Value> {
@@ -266,56 +227,19 @@ pub fn delete_archive(dir: &Path, key: &str) -> Result<()> {
 mod tests {
     use super::*;
     #[test]
-    fn migration_preserves_junctions_and_moves_complete_data() {
+    fn window_state_isolated_and_legacy_only_imported_when_requested() {
         let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
-        let old = root.join("profile/WwBox-dev");
-        let new = root.join("local/WwBoxData-dev");
-        let resources = root.join("game-resources");
-        fs::create_dir_all(&resources).unwrap();
-        fs::write(resources.join("game.pak"), "game").unwrap();
-        fs::create_dir_all(old.join("accounts")).unwrap();
-        fs::write(old.join("accounts/default.json"), "archive").unwrap();
-        fs::write(old.join("settings.json"), "settings").unwrap();
-        junction::create(&resources, old.join("Content")).unwrap();
-        migrate_data(&old, &new).unwrap();
-        assert!(!old.exists());
-        assert_eq!(
-            fs::read_to_string(new.join("accounts/default.json")).unwrap(),
-            "archive"
-        );
-        assert!(junction::exists(new.join("Content")).unwrap());
-        assert_eq!(
-            fs::read_to_string(new.join("Content/game.pak")).unwrap(),
-            "game"
-        );
-        migrate_data(&old, &new).unwrap();
-        crate::retention::remove(&root).unwrap();
-    }
-
-    #[test]
-    fn migration_merges_missing_files_without_overwriting_or_reimporting_conflicts() {
-        let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
-        let old = root.join("WwBox");
-        let new = root.join("WwBoxData");
-        fs::create_dir_all(old.join("accounts")).unwrap();
-        fs::create_dir_all(new.join("accounts")).unwrap();
-        fs::write(old.join("settings.json"), "old").unwrap();
-        fs::write(new.join("settings.json"), "new").unwrap();
-        fs::write(old.join("accounts/123.json"), "archive").unwrap();
-        migrate_data(&old, &new).unwrap();
-        assert_eq!(
-            fs::read_to_string(new.join("settings.json")).unwrap(),
-            "new"
-        );
-        assert_eq!(
-            fs::read_to_string(old.join("settings.json")).unwrap(),
-            "old"
-        );
-        assert!(new.join("accounts/123.json").exists());
-        fs::remove_file(new.join("settings.json")).unwrap();
-        migrate_data(&old, &new).unwrap();
-        assert!(!new.join("settings.json").exists());
-        crate::retention::remove(&root).unwrap();
+        fs::create_dir_all(&root).unwrap();
+        let legacy = root.join("legacy.json");
+        fs::write(&legacy, "old").unwrap();
+        let release = window_state_path(&root.join("WwBoxData"), Some(&legacy)).unwrap();
+        let debug = window_state_path(&root.join("WwBoxData-dev"), None).unwrap();
+        assert_eq!(fs::read_to_string(&release).unwrap(), "old");
+        assert!(!debug.exists());
+        fs::write(&release, "new").unwrap();
+        window_state_path(&root.join("WwBoxData"), Some(&legacy)).unwrap();
+        assert_eq!(fs::read_to_string(&release).unwrap(), "new");
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -362,19 +286,47 @@ pub fn resolved_language(language: wuwa_protocol::Language) -> String {
         .ok()
         .and_then(|k| k.get_value::<String, _>("LocaleName").ok())
         .unwrap_or_else(|| "en".into());
-    let language = if locale.starts_with("zh") {
-        if locale == "zh-CN" { "zh-CN" } else { "zh-TW" }
+    language_for_locale(&locale)
+}
+
+fn language_for_locale(locale: &str) -> String {
+    let locale = locale.to_ascii_lowercase();
+    let mut parts = locale.split('-');
+    let base = parts.next().unwrap_or("en");
+    let language = if base == "zh" {
+        match parts.next() {
+            Some("hant" | "tw" | "hk" | "mo") => "zh-TW",
+            _ => "zh-CN",
+        }
     } else {
-        locale.split('-').next().unwrap_or("en")
+        base
     };
-    if [
-        "zh-CN", "zh-TW", "en", "ja", "ko", "de", "es", "fr", "pt", "th",
-    ]
-    .contains(&language)
-    {
+    let locales: Value =
+        serde_json::from_str(include_str!("../../dist/native-locales.json")).unwrap();
+    if locales.get(language).is_some() {
         language
     } else {
         "en"
     }
     .to_owned()
+}
+
+#[cfg(test)]
+mod language_tests {
+    use super::*;
+    #[test]
+    fn resolves_supported_locales_and_chinese_scripts() {
+        for (locale, expected) in [
+            ("zh-SG", "zh-CN"),
+            ("zh-Hans-CN", "zh-CN"),
+            ("zh-Hant-HK", "zh-TW"),
+            ("ZH-tw", "zh-TW"),
+            ("zh-MO", "zh-TW"),
+            ("ja-JP", "ja"),
+            ("pt-BR", "pt"),
+            ("xx-ZZ", "en"),
+        ] {
+            assert_eq!(language_for_locale(locale), expected, "{locale}");
+        }
+    }
 }

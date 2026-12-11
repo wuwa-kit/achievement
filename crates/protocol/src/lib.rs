@@ -21,7 +21,7 @@ wire_enum!(SdkPhase { Checking=>"checking", Failed=>"failed", Stopping=>"stoppin
 wire_enum!(FrontendPhase { Idle=>"idle", Checking=>"checking", Downloading=>"downloading", Ready=>"ready", Current=>"current", Failed=>"failed" });
 wire_enum!(FrontendFailure { NativeUpgradeRequired=>"nativeUpgradeRequired", UpdateNotConfigured=>"updateNotConfigured", CheckFailed=>"checkFailed" });
 wire_enum!(DownloadFailure { IntegrityFailed=>"integrityFailed", SaveFailed=>"saveFailed", DownloadFailed=>"downloadFailed" });
-wire_enum!(ErrorCode { Busy=>"busy", InvalidGamePath=>"invalidGamePath", GameRunning=>"gameRunning", InvalidSettings=>"invalidSettings", TooLarge=>"tooLarge", InvalidRequest=>"invalidRequest", Internal=>"internal" });
+wire_enum!(ErrorCode { Busy=>"busy", InvalidGamePath=>"invalidGamePath", GameRunning=>"gameRunning", InvalidSettings=>"invalidSettings", TooLarge=>"tooLarge", InvalidRequest=>"invalidRequest", NativeInstallDisabled=>"nativeInstallDisabled", Internal=>"internal" });
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -52,6 +52,8 @@ pub struct HostInfo {
     pub capabilities: BTreeMap<String, u32>,
     pub frontend_version: String,
     pub updates_configured: bool,
+    pub native_install_allowed: bool,
+    pub system_language: String,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]

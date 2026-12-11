@@ -35,7 +35,13 @@ export function initialLanguagePreference(): LanguagePreference {
   return 'auto'
 }
 export const resolveLanguage = (preference: LanguagePreference): AppLanguage =>
-  preference === 'auto' ? browserLanguage() : preference
+  preference === 'auto'
+    ? typeof window !== 'undefined' &&
+      (window.__WUWA_TAURI__ || window.__WUWA_TEST_HOST__?.webview) &&
+      isLanguage(window.__WUWA_HOST__?.systemLanguage)
+      ? window.__WUWA_HOST__.systemLanguage
+      : browserLanguage()
+    : preference
 
 void i18n.use(initReactI18next).init({
   resources: Object.fromEntries(

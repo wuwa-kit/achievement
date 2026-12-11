@@ -150,6 +150,10 @@ export const useDesktopUpdateStore = create<DesktopUpdateStore>((set, get) => ({
     }
   },
   async restart() {
+    if (window.__WUWA_HOST__?.nativeInstallAllowed === false) {
+      wMessage.info(tr('desktop.update.debugInstallDisabled'))
+      return
+    }
     const { offer, status } = get()
     if (!offer || status !== 'ready') return
     set({ status: 'restarting' })

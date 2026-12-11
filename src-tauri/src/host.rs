@@ -40,6 +40,8 @@ impl Host {
             capabilities: updates::capabilities(),
             frontend_version: self.frontend.version(),
             updates_configured: true,
+            native_install_allowed: !cfg!(debug_assertions),
+            system_language: storage::resolved_language(Language::Auto),
         }
     }
     pub fn check_frontend(self: &Arc<Self>) {

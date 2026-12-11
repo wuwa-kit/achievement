@@ -12,6 +12,8 @@ test('incompatible frontend updates stay silent while native updates still appea
       protocolMajor: 1,
       capabilities: {},
       updatesConfigured: true,
+      nativeInstallAllowed: true,
+      systemLanguage: 'zh-CN',
     }
   })
   await page.route('**/src/platform/tauri-host.ts*', (route) =>
@@ -130,6 +132,8 @@ test('manual and background frontend checks share one in-flight status request',
       protocolMajor: 3,
       capabilities: {},
       updatesConfigured: true,
+      nativeInstallAllowed: true,
+      systemLanguage: 'zh-CN',
     }
   })
   await page.route('**/src/platform/tauri-host.ts*', (route) =>

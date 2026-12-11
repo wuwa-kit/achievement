@@ -2,15 +2,19 @@ $testRoot = [IO.Path]::GetFullPath((Join-Path (Get-Location) ('artifacts/uninsta
 $artifactRoot = [IO.Path]::GetFullPath((Join-Path (Get-Location) 'artifacts')) + [IO.Path]::DirectorySeparatorChar
 if (-not $testRoot.StartsWith($artifactRoot, [StringComparison]::OrdinalIgnoreCase)) { throw 'Test directory is outside artifacts' }
 New-Item -ItemType Directory -Path $testRoot | Out-Null
-$testData = Join-Path $testRoot 'WwBox'
+$testData = Join-Path $testRoot 'WwBoxData'
 $outside = Join-Path $testRoot 'game-resources'
-$devData = Join-Path $testRoot 'WwBox-dev'
+$devData = Join-Path $testRoot 'WwBoxData-dev'
 New-Item -ItemType Directory -Path $testData,$outside,$devData | Out-Null
 Set-Content -LiteralPath (Join-Path $testData 'settings.json') -Value '{}'
 Set-Content -LiteralPath (Join-Path $outside 'keep.txt') -Value 'game resource'
 Set-Content -LiteralPath (Join-Path $devData 'keep.txt') -Value 'developer data'
 New-Item -ItemType Junction -Path (Join-Path $testData 'game-link') -Target $outside | Out-Null
 $hook = (Resolve-Path -LiteralPath 'src-tauri/windows/installer-hooks.nsh').Path
+$hookSource = Get-Content -LiteralPath $hook -Raw
+if (-not $hookSource.Contains('!define WWBOX_USER_DATA_PATH "$LOCALAPPDATA\WwBoxData"')) {
+    throw 'Uninstaller must target the current LocalAppData data directory'
+}
 $template = @'
 Unicode true
 RequestExecutionLevel user
@@ -25,6 +29,13 @@ OutFile "fixture.exe"
 !insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "SimpChinese"
 !insertmacro MUI_LANGUAGE "TradChinese"
+!insertmacro MUI_LANGUAGE "Japanese"
+!insertmacro MUI_LANGUAGE "Korean"
+!insertmacro MUI_LANGUAGE "German"
+!insertmacro MUI_LANGUAGE "Spanish"
+!insertmacro MUI_LANGUAGE "French"
+!insertmacro MUI_LANGUAGE "Portuguese"
+!insertmacro MUI_LANGUAGE "Thai"
 Var DeleteAppDataCheckboxState
 Var UpdateMode
 !define WWBOX_USER_DATA_PATH "@DATA@"

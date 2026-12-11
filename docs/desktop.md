@@ -18,7 +18,7 @@
 
 ## 数据与更新
 
-正式版数据位于 `%LOCALAPPDATA%/WwBoxData/`，Debug 位于 `%LOCALAPPDATA%/WwBoxData-dev/`，两者独立。首次启动自动迁移对应的 `%USERPROFILE%/WwBox/` 或 `WwBox-dev/`；目标目录已有的同名文件不会被覆盖，冲突的旧文件保留在原处。迁移完成后不会重复导入旧数据。Debug 的 `WUWA_TAURI_DATA_DIR` 覆盖路径继续用于隔离测试，不触发迁移：
+正式版数据位于 `%LOCALAPPDATA%/WwBoxData/`，Debug 位于 `%LOCALAPPDATA%/WwBoxData-dev/`，两者独立。窗口位置、大小与最大化状态保存在各自目录的 `.window-state.json` 中；正式版首次使用时复制原先共享的窗口状态，Debug 不导入。两版使用不同的单实例标识，可同时运行。不再读取或迁移 `%USERPROFILE%` 下的旧数据。Debug 的 `WUWA_TAURI_DATA_DIR` 覆盖路径继续用于隔离测试，不触发迁移：
 
 - `settings.json`：游戏路径、资源档位、语言、主题和缩放。
 - `accounts/<UID>.json`：每个 UID 最新快照，读回验证后原子替换。

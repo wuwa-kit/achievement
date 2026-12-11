@@ -25,20 +25,26 @@ fn main() {
         return;
     }
     let bindings = host::bindings();
-    let mut window_state = tauri_plugin_window_state::Builder::default().with_state_flags(
-        tauri_plugin_window_state::StateFlags::all()
-            & !tauri_plugin_window_state::StateFlags::VISIBLE,
-    );
-    // Keep native window state isolated alongside the existing smoke-test data.
-    if cfg!(debug_assertions)
-        && let Some(dir) = std::env::var_os("WUWA_TAURI_DATA_DIR")
-    {
-        window_state = window_state.with_filename(
-            std::path::PathBuf::from(dir)
+    let mut context = tauri::generate_context!();
+    let legacy_window_state = if cfg!(debug_assertions) {
+        context.config_mut().identifier.push_str(".debug");
+        None
+    } else {
+        std::env::var_os("APPDATA").map(|path| {
+            std::path::PathBuf::from(path)
+                .join(&context.config().identifier)
                 .join(".window-state.json")
-                .to_string_lossy(),
-        );
-    }
+        })
+    };
+    let data = storage::data_dir().expect("application data directory");
+    let window_path = storage::window_state_path(&data, legacy_window_state.as_deref())
+        .expect("window state path");
+    let window_state = tauri_plugin_window_state::Builder::default()
+        .with_state_flags(
+            tauri_plugin_window_state::StateFlags::all()
+                & !tauri_plugin_window_state::StateFlags::VISIBLE,
+        )
+        .with_filename(window_path.to_string_lossy());
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(window) = app.get_webview_window("main") {
@@ -157,6 +163,6 @@ fn main() {
             host.check_frontend();
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("Tauri application");
 }

@@ -37,7 +37,7 @@ UI 更新不提供更新日志，资源就绪后仅提示刷新界面。UI 仅�
 
 正式客户端在应用内检查更新、下载 setup 并显示进度，支持取消和重试。下载完成后校验整个 tgz 的 npm integrity 并解包；用户确认重启且无采集任务时启动 NSIS 的 `/P /UPDATE /R` 升级模式并退出。安装目录使用当前 EXE 所在目录，安装器更新程序和卸载信息，保留快捷方式，成功后重新启动应用。启动安装器失败时保留当前窗口；后续安装错误由安装器处理，不再使用裸 EXE 替换及 `.update-old` 回滚。下载完成不代表安装完成。
 
-Debug 使用 `%LOCALAPPDATA%/WwBoxData-dev/`，支持检查和下载线上更新，保留与 Release 相同的整包 integrity 校验，无需配置更新签名密钥。每次启动仍优先使用本次编译内置的界面，不自动加载之前下载的界面资源。所选 registry 尚未提供 `wwbox-setup/latest` 时，手动检查会提示清单不存在；验证发现更新需要线上版本高于本地版本。原生更新会运行正式安装包，测试检测无需执行安装。
+Debug 使用 `%LOCALAPPDATA%/WwBoxData-dev/`，支持检查和下载线上更新，保留与 Release 相同的整包 integrity 校验，无需配置更新签名密钥。每次启动仍优先使用本次编译内置的界面，不自动加载之前下载的界面资源。所选 registry 尚未提供 `wwbox-setup/latest` 时，手动检查会提示清单不存在；验证发现更新需要线上版本高于本地版本。Debug 可检查和下载安装包，但不能在应用内执行安装；正式版需单独运行安装包安装。
 
 当前稳定通道仅接受 `X.Y.Z` 正式版本标签。前端与原生使用各自版本号；GitHub latest 指向原生正式版，UI 发布不创建 GitHub Release。WwBox 使用独立的数据目录和网页存储，不提供旧应用的自动升级与数据迁移。
 
@@ -61,7 +61,7 @@ Debug 使用 `%LOCALAPPDATA%/WwBoxData-dev/`，支持检查和下载线上更新
 
 安装器使用 Tauri/NSIS 内置翻译，泰语的 Tauri 专用文案由 `src-tauri/languages/Thai.nsh` 补充，通过 `customLanguageFiles` 注册。升级 Tauri 时核对补充文件中的键与上游 English.nsh 一致，保留 NSIS 变量与模板占位符。setup 的语言选择独立于应用内偏好。
 
-安装程序默认将程序文件安装到 `%LOCALAPPDATA%/WwBox/`，正式用户数据位于 `%USERPROFILE%/WwBox/`。卸载时仅在勾选删除用户数据且不是升级操作时清理正式数据；Debug 数据不受影响。清理目录联接时只删除联接本身，不遍历其目标。旧版混放在安装目录中的数据不自动迁移或清理。
+安装程序默认将程序文件安装到 `%LOCALAPPDATA%/WwBox/`，正式用户数据位于 `%LOCALAPPDATA%/WwBoxData/`。卸载时仅在勾选删除用户数据且不是升级操作时清理正式数据；Debug 数据不受影响。清理目录联接时只删除联接本身，不遍历其目标。旧版混放在安装目录中的数据不自动迁移或清理。
 
 安装与卸载向导、Windows 已安装应用列表、开始菜单和桌面快捷方式在中文系统上显示“呜呜工具箱”，其他系统显示“WwBox”；名称在安装或升级时确定，不读取应用内语言偏好。内部产品名、卸载注册表键、目录名和 `li.songe.wwbox` 标识保持稳定，发布者为 `lisonge`。
 

@@ -117,7 +117,7 @@ export type DesktopState_Serialize = {
 
 export type DownloadFailure = "integrityFailed" | "saveFailed" | "downloadFailed";
 
-export type ErrorCode = "busy" | "invalidGamePath" | "gameRunning" | "invalidSettings" | "tooLarge" | "invalidRequest" | "internal";
+export type ErrorCode = "busy" | "invalidGamePath" | "gameRunning" | "invalidSettings" | "tooLarge" | "invalidRequest" | "nativeInstallDisabled" | "internal";
 
 export type FrontendFailure = "nativeUpgradeRequired" | "updateNotConfigured" | "checkFailed";
 
@@ -202,6 +202,8 @@ export type HostInfo = {
 	capabilities: { [key in string]: number },
 	frontendVersion: string,
 	updatesConfigured: boolean,
+	nativeInstallAllowed: boolean,
+	systemLanguage: string,
 };
 
 export type Language = "auto" | "zh-CN" | "zh-TW" | "en" | "ja" | "ko" | "de" | "es" | "fr" | "pt" | "th";

@@ -20,7 +20,7 @@ mise exec -- pnpm dev:desktop
 mise exec -- pnpm build:desktop:debug
 ```
 
-本地桌面开发使用已安装的 WebView2，数据位于 `%USERPROFILE%/WwBox-dev/`。Debug 启动时使用本地构建的前端，不恢复已下载的界面；更新检查取决于构建时的公钥配置。前端修改后重新运行上述命令；网页开发仍使用 `pnpm dev` 的热更新。
+本地桌面开发使用已安装的 WebView2，数据位于 `%LOCALAPPDATA%/WwBoxData-dev/`，窗口状态也保存在此目录。Debug 启动时使用本地构建的前端，不恢复已下载的界面；支持检查和下载更新，无需签名公钥，但禁止执行正式安装包。前端修改后重新运行上述命令；网页开发仍使用 `pnpm dev` 的热更新。
 
 ## 独立构建
 
@@ -63,7 +63,7 @@ mise exec -- pnpm check:bindings
 mise exec -- cargo test --locked --manifest-path crates/protocol/Cargo.toml
 ```
 
-生成文件随源码提交，因此前端和展示页的独立构建仍只需要 Node/pnpm。Tauri API 仅在客户端环境动态加载。`host.hostInfo()` 返回宿主版本、协议主版本和能力版本表；当前独立命令协议为 2，与旧字符串分发协议不兼容。资源更新继续校验协议与所需能力，不兼容的资源包不会应用。
+生成文件随源码提交，因此前端和展示页的独立构建仍只需要 Node/pnpm。Tauri API 仅在客户端环境动态加载。`host.hostInfo()` 返回宿主版本、协议主版本和能力版本表；当前独立命令协议为 3，与旧字符串分发协议不兼容。资源更新继续校验协议与所需能力，不兼容的资源包不会应用。
 
 TypeScript 检查调用端类型，Rust/Serde 在运行时检查命令参数；生成绑定不提供任意 JavaScript 响应的运行时校验。错误码由前端映射到翻译文案，诊断字段不直接展示。旧消息收发夹具仅保留在开发模式的 E2E 适配器中，生产通信使用独立命令及 `state-changed`、`zoom-changed`、`update-download-changed` 类型事件。
 

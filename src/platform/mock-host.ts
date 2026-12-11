@@ -40,6 +40,8 @@ export function createMockHost(emit: (message: HostMessage) => void, demo = fals
       capabilities: {},
       frontendVersion: 'showcase',
       updatesConfigured: false,
+      nativeInstallAllowed: false,
+      systemLanguage: 'en',
     }),
     frontendStatus: () => ({ status: 'idle', currentVersion: 'showcase' }),
     frontendCheck: unsupported,
